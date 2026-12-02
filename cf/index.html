@@ -5,209 +5,225 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>LOCO-P｜CAMPFIRE リターン デザイン入稿</title>
+<!--
+  このファイルは tools/build_cf.py が自動で組み立てています。直接は編集しないでください。
+    ・画面の流れ／リターンの内容を変える … tools/cf_app.js を直す
+    ・機種の追加／見た目（色・形）を変える … 通常版 index.html を直す
+  直したあと「python3 tools/build_cf.py」を実行すると、このファイルが作り直されます。
+-->
+<style>html,body{margin:0;padding:0;background:#FFFDF8;-webkit-tap-highlight-color:transparent;}#root{min-height:100vh;}</style>
 <style>
+/* ===== 通常版と同じスタイル（index.html から取り込み） ===== */
 :root{
-  --bg:#FFFDF8; --ink:#23262F; --mute:#6B6F7B; --line:#E7E2D8;
-  --primary:#F2503F; --primary-d:#D6402A; --teal:#15C2A6; --soft:#FFF1EF; --card:#FFFFFF;
+  --canvas:#FFFDF8; --ink:#23262F; --soft-ink:#6B6F7B; --primary:#FF6B5E; --primary-d:#F2503F;
+  --mint:#15C2A6; --wash:#FFEDE9; --mint-wash:#E7F8F4; --line:#EFE7DB;
+  --disp:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',system-ui,'Segoe UI',sans-serif;
+  --body:'Noto Sans JP','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',system-ui,sans-serif;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;}
-body{padding:0 0 100px;line-height:1.6;font-size:15px;}
-.wrap{max-width:560px;margin:0 auto;padding:0 16px;}
-header{background:var(--primary);color:#fff;padding:18px 16px 16px;}
-header .h-in{max-width:560px;margin:0 auto;}
-header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.02em;}
-header p{margin:4px 0 0;font-size:12.5px;opacity:.95;}
-.steps{display:flex;gap:6px;margin:14px 0 4px;}
-.steps div{flex:1;height:5px;border-radius:3px;background:#EFE7DB;}
-.steps div.on{background:var(--primary);}
-.steps div.done{background:#F3B4AB;}
-.stepname{font-size:12px;color:var(--mute);margin-bottom:12px;}
-h2{font-size:17px;margin:18px 0 8px;font-weight:800;}
-h2 .num{color:var(--primary);margin-right:6px;}
-p.lead{margin:0 0 12px;font-size:13.5px;color:#4a4e58;}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;}
-.card.sel{border-color:var(--primary);box-shadow:0 0 0 2px rgba(242,80,63,.14);}
-label.f{display:block;font-size:13px;font-weight:700;margin:14px 0 5px;}
-label.f span{font-weight:400;color:var(--mute);font-size:12px;}
-input[type=text],input[type=email],input[type=tel],select,textarea{
-  width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;
-  background:#fff;color:var(--ink);font-family:inherit;}
-textarea{min-height:76px;resize:vertical;}
-.btn{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:var(--primary);
-  color:#fff;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;}
-.btn:disabled{background:#D9D5CD;color:#fff;}
-.btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary);}
-.btn.sm{padding:10px;font-size:14px;}
-.row{display:flex;gap:10px;}
-.row .btn{flex:1;}
-.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,248,.97);
-  border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));}
-.nav .in{max-width:560px;margin:0 auto;display:flex;gap:10px;}
-.nav .in .btn.back{flex:0 0 34%;}
-.nav .in .btn{flex:1;}
-.muted{color:var(--mute);font-size:12.5px;}
-.dev-group{margin-bottom:14px;}
-.dev-group h3{font-size:13px;color:var(--mute);margin:0 0 8px;font-weight:700;}
-.dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-.dev{padding:12px 10px;border:1px solid var(--line);border-radius:11px;background:#fff;
-  font-size:13.5px;font-weight:700;text-align:center;cursor:pointer;}
-.dev.on{border-color:var(--primary);background:var(--soft);color:var(--primary-d);}
-.cnt{display:flex;align-items:center;gap:10px;}
-.cnt button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;
-  font-size:20px;font-weight:700;color:var(--primary);cursor:pointer;line-height:1;}
-.cnt .v{min-width:44px;text-align:center;font-size:17px;font-weight:800;}
-.tot{display:flex;justify-content:space-between;align-items:center;background:var(--soft);
-  border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:700;margin:10px 0;}
-.tot.ok{background:#E7F8F4;color:#0a7c69;}
-.tot.over{background:#FFEDE9;color:#C0392B;}
+*{box-sizing:border-box}
+.lp-root{font-family:var(--body);color:var(--ink);background:radial-gradient(120% 60% at 50% -10%, #FFF4EF 0%, var(--canvas) 55%);
+  min-height:100vh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;padding-bottom:84px;position:relative}
+.lp-head{padding:16px 18px 6px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--canvas),rgba(255,253,248,.92));backdrop-filter:blur(6px)}
+.lp-brand{display:flex;align-items:center;gap:8px;font-family:var(--disp)}
+.lp-brand b{font-weight:800;font-size:21px;letter-spacing:.2px}
+.lp-dot{width:14px;height:14px;border-radius:5px;background:var(--primary);box-shadow:3px 3px 0 var(--mint);transform:rotate(-8deg)}
+.lp-tag{font-family:var(--body);font-size:11px;color:var(--soft-ink);margin-left:2px;font-weight:500}
+.lp-steps{display:flex;gap:6px;margin-top:12px}
+.lp-pip{flex:1;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--soft-ink);padding:6px 4px;border-radius:10px;background:#fff;border:1.5px solid var(--line);justify-content:center}
+.lp-pip span{width:18px;height:18px;border-radius:50%;background:#EFEAE0;color:var(--soft-ink);display:grid;place-items:center;font-size:11px}
+.lp-pip.on{color:var(--primary-d);border-color:var(--primary);background:var(--wash)}
+.lp-pip.on span{background:var(--primary);color:#fff}
+.lp-pip.done{color:var(--mint)} .lp-pip.done span{background:var(--mint);color:#fff}
+.lp-main{padding:6px 18px 18px;flex:1}
+.lp-sec{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lp-h1{font-family:var(--disp);font-weight:800;font-size:24px;margin:14px 0 4px}
+.lp-lead{font-size:13px;color:var(--soft-ink);margin:0 0 14px;line-height:1.6}
+.lp-lead b{color:var(--primary-d)}
+.lp-note{font-size:11.5px;color:var(--soft-ink);margin-top:14px;line-height:1.6}
+.lp-tabs{display:flex;gap:8px;margin-bottom:14px}
+.lp-tab{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--soft-ink);cursor:pointer;transition:.15s}
+.lp-tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lp-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lp-model{display:flex;align-items:center;gap:7px;padding:12px;border-radius:13px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;text-align:left;position:relative;transition:.15s}
+.lp-model span{flex:1;line-height:1.3}
+.lp-model svg:first-child{color:var(--soft-ink);flex-shrink:0}
+.lp-model.on{border-color:var(--primary);background:var(--wash);box-shadow:0 4px 14px rgba(255,107,94,.18)}
+.lp-model.on svg:first-child{color:var(--primary-d)}
+.lp-mk{color:var(--primary-d)}
+.lp-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:46px 20px;border:2px dashed #E3B7AE;border-radius:18px;background:var(--wash);color:var(--primary-d);cursor:pointer;text-align:center}
+.lp-drop b{font-family:var(--disp);font-size:16px}
+.lp-drop span{font-size:11.5px;color:var(--soft-ink);line-height:1.6;max-width:250px}
+.lp-err{margin-top:12px;background:#FFF1EF;border:1.5px solid #F3B4AB;color:#C0392B;border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.65}
+.lp-modeltag{text-align:right;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--soft-ink);margin:2px 2px 6px}
+.lp-stage{display:flex;justify-content:center;padding:4px 0 2px}
+.lp-case{position:relative;overflow:hidden;background:#EFEAE0;touch-action:none;box-shadow:0 14px 34px rgba(35,38,47,.22);cursor:grab}
+.lp-case.grab{cursor:grabbing}
+.lp-canvas{position:absolute;inset:0;display:block;z-index:1}
+.lp-empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#9a958c;font-size:12px}
+.lp-camnote{text-align:center;font-size:11px;color:var(--soft-ink);margin:8px 0 2px;line-height:1.6}
+.lp-ctrl{display:flex;align-items:center;gap:10px;margin:14px 4px 6px}
+.lp-rnd{width:42px;height:42px;flex-shrink:0;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.lp-rnd:active{background:var(--wash)} .lp-rnd:disabled{opacity:.4;cursor:not-allowed}
+.lp-rnd.danger{color:#C0392B;border-color:#F3B4AB}
+.lp-range{flex:1;accent-color:var(--primary);height:4px} .lp-range:disabled{opacity:.4}
+.lp-order{display:flex;align-items:center;gap:8px;margin:0 4px 12px}
+.lp-mini{padding:7px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--ink);cursor:pointer}
+.lp-mini:disabled{opacity:.4;cursor:not-allowed}
+.lp-hint{font-size:11px;color:var(--soft-ink);margin-left:auto}
+.lp-thumbs{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px}
+.lp-thumb{flex:0 0 auto;width:58px;height:58px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0;overflow:hidden;cursor:pointer}
+.lp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.lp-thumb.on{border-color:var(--primary);box-shadow:0 4px 12px rgba(255,107,94,.25)}
+.lp-addtile{flex:0 0 auto;width:58px;height:58px;border-radius:12px;border:2px dashed #E3B7AE;background:var(--wash);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--primary-d);font-size:10px;font-weight:700;cursor:pointer}
+.lp-bgrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.lp-bglabel{font-size:12px;font-weight:700;color:var(--ink)}
+.lp-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.lp-sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer;padding:0}
+.lp-sw.on{box-shadow:0 0 0 2.5px var(--primary)}
+.lp-swcustom{position:relative;overflow:hidden;background:conic-gradient(red,orange,yellow,lime,aqua,blue,magenta,red)}
+.lp-swcustom input{position:absolute;inset:-6px;width:200%;height:200%;border:none;padding:0;cursor:pointer;opacity:0}
+.lp-field{margin-bottom:14px}
+.lp-label{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.lp-label i{font-style:normal;font-size:10px;color:#fff;background:var(--primary);padding:1px 6px;border-radius:6px;font-weight:700}
+.lp-in,.lp-sel{width:100%;padding:11px 12px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-family:var(--body);font-size:14px;color:var(--ink);outline:none}
+.lp-in:focus,.lp-sel:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--wash)}
+.lp-ta{resize:vertical;line-height:1.5}
+.lp-inline{display:flex;gap:10px} .lp-inline .lp-field{flex:1} .lp-inline>.lp-sel{flex:0 0 104px}
+.lp-final{display:flex;justify-content:center;padding:6px 0 14px}
+.lp-finalimg{max-width:62%;border-radius:14px;box-shadow:0 14px 30px rgba(35,38,47,.18)}
+.lp-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:6px 16px;margin-bottom:16px}
+.lp-li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lp-li:last-child{border-bottom:none}
+.lp-li span{flex:0 0 84px;color:var(--soft-ink);font-weight:500}
+.lp-li b{flex:1;font-weight:600;word-break:break-word}
+.lp-li b.st{color:var(--primary-d);font-family:var(--disp);font-weight:800;font-size:16px}
+.lp-send{background:var(--mint-wash);border-radius:16px;padding:16px}
+.lp-sendlead{display:flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:800;font-size:14px;color:#0a9a83;margin:0 0 8px}
+.lp-sent{display:flex;align-items:center;gap:7px;background:#fff;border:1.5px solid var(--mint);color:#0a9a83;border-radius:12px;padding:11px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px;line-height:1.5}
+.lp-share{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border:none;border-radius:14px;background:var(--primary);color:#fff;font-family:var(--disp);font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 8px 20px rgba(255,107,94,.4);margin-bottom:10px;text-decoration:none}
+.lp-mailbox{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;flex-wrap:wrap}
+.lp-mailboxlabel{font-size:11.5px;font-weight:700;color:var(--soft-ink);white-space:nowrap}
+.lp-mailaddr{flex:1;font-family:var(--body);font-size:13px;font-weight:700;color:var(--ink);word-break:break-all;min-width:120px}
+.lp-mailcopy{padding:6px 12px;border:1.5px solid var(--primary);background:#fff;color:var(--primary-d);border-radius:9px;font-family:var(--disp);font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+.lp-share:disabled{opacity:.72;cursor:not-allowed}
+.lp-spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;display:inline-block;animation:lpspin .7s linear infinite}
+@keyframes lpspin{to{transform:rotate(360deg)}}
+.lp-warn{margin:10px 0 0;font-size:12.5px;color:#C0392B;line-height:1.6;background:#FDEDEA;border-radius:10px;padding:10px 12px}
+.lp-share:active{transform:translateY(1px)}
+.lp-shint{font-size:11.5px;color:var(--soft-ink);line-height:1.6;margin:0 0 12px} .lp-shint b{color:#C1275A}
+.lp-ol{margin:0 0 14px;padding-left:20px;font-size:12.5px;line-height:1.9;color:var(--ink)}
+.lp-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.lp-act{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:var(--disp);font-weight:700;font-size:12.5px;color:var(--ink);cursor:pointer;transition:.15s}
+.lp-act:active{transform:translateY(1px)}
+.lp-act.ig{border-color:#E1306C;color:#C1275A} .lp-act.line{border-color:#06C755;color:#04a047}
+.lp-foot{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:rgba(255,253,248,.95);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.lp-back{display:flex;align-items:center;gap:4px;background:none;border:none;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--soft-ink);cursor:pointer;padding:8px}
+.lp-next{display:flex;align-items:center;gap:4px;background:var(--primary);color:#fff;border:none;border-radius:13px;padding:13px 22px;font-family:var(--disp);font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(255,107,94,.35);transition:.15s}
+.lp-next:active{transform:translateY(1px)}
+.lp-next:disabled{background:#E8DFD4;color:#B3A998;box-shadow:none;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2.5px solid var(--mint);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.lp-sec{animation:none}}
+.lp-step2{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-weight:800;font-size:15px;color:var(--ink);margin:22px 0 10px}
+.lp-step2 span{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.lp-saveblock{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.lp-savehead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;color:var(--ink);margin-bottom:8px}
+.lp-savehead em{font-style:normal;font-size:11px;font-weight:700;color:var(--primary-d);background:var(--wash);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.lp-saveimg{display:flex;justify-content:center;padding:4px 0 12px}
+.lp-saveimg img{max-width:66%;border-radius:14px;box-shadow:0 12px 28px rgba(35,38,47,.16);-webkit-touch-callout:default;touch-action:manipulation}
+.lp-tiny{font-size:11.5px;color:var(--soft-ink);line-height:1.6;margin:0 0 10px}
+.lp-tiny b{color:var(--primary-d)}
+.lp-origs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:12px}
+.lp-orig{position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:#faf7f1}
+.lp-orig img{width:100%;height:100%;object-fit:cover;display:block;-webkit-touch-callout:default}
+.lp-orig button{position:absolute;right:5px;bottom:5px;display:flex;align-items:center;gap:2px;padding:3px 7px;border:none;border-radius:8px;background:rgba(35,38,47,.82);color:#fff;font-family:var(--disp);font-weight:800;font-size:11px;cursor:pointer}
+.lp-act.wide{width:100%;grid-column:1/-1;margin-bottom:2px}
+.lp-plans{display:flex;flex-direction:column;gap:12px;margin:2px 0 8px}
+.lp-plan{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"chk name price" "chk note note";column-gap:11px;row-gap:3px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:15px 16px;cursor:pointer;transition:.15s;width:100%;font-family:var(--body)}
+.lp-plan.on{border-color:var(--primary);background:var(--wash);box-shadow:0 6px 18px rgba(255,107,94,.18)}
+.lp-plan-check{grid-area:chk;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;align-self:center;color:#fff}
+.lp-plan.on .lp-plan-check{background:var(--primary);border-color:var(--primary)}
+.lp-plan-name{grid-area:name;font-family:var(--disp);font-weight:800;font-size:15px;color:var(--ink);align-self:center;line-height:1.3}
+.lp-plan-price{grid-area:price;font-family:var(--disp);font-weight:800;font-size:22px;color:var(--primary-d);align-self:center;white-space:nowrap}
+.lp-plan-note{grid-area:note;font-size:11.5px;color:var(--soft-ink);line-height:1.55}
+.lp-help{margin-top:14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:12px;color:var(--ink)}
+.lp-help summary{padding:10px 12px;font-weight:700;cursor:pointer;color:var(--primary-d);font-family:var(--disp)}
+.lp-help div{padding:0 12px 11px;line-height:1.8;color:var(--soft-ink)} .lp-help div b{color:var(--ink)}
+.lp-zip{max-width:170px}
+.lp-ziphint{font-size:11px;color:var(--soft-ink);margin:5px 2px 0;line-height:1.5}
+.lp-save{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--soft-ink);line-height:1.5;margin:2px 2px 0;cursor:pointer}
+.lp-save input{width:17px;height:17px;margin:1px 0 0;accent-color:var(--primary);flex-shrink:0}
+.lp-qwarn{margin:8px 0 0;background:#FFF8E6;border:1.5px solid #F2D58A;color:#8A5A00;border-radius:12px;padding:9px 12px;font-size:11.5px;line-height:1.6}
+.lp-after{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.lp-after .lp-act{text-decoration:none;margin-bottom:0}
+.lp-sent svg{flex-shrink:0}
 
-/* --- 写真エディタ（通常版に準拠） --- */
-.modeltag{display:inline-block;background:#F4F2EC;color:var(--mute);border-radius:8px;
-  padding:4px 10px;font-size:11.5px;font-weight:700;margin-bottom:8px;letter-spacing:.02em;}
-.stage{display:flex;justify-content:center;padding:6px 0 2px;}
-.case{position:relative;touch-action:none;}
-.case canvas{display:block;box-shadow:0 4px 16px rgba(0,0,0,.14);}
-.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;color:#9a958c;font-size:13px;font-weight:700;gap:6px;pointer-events:none;}
-.camnote{text-align:center;font-size:11.5px;color:var(--mute);margin:6px 0 10px;}
-.ctrl{display:flex;align-items:center;gap:8px;margin:6px 0;}
-.rnd{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);
-  background:#fff;color:var(--ink);font-size:17px;font-weight:800;cursor:pointer;line-height:1;
-  display:flex;align-items:center;justify-content:center;font-family:inherit;}
-.rnd:disabled{opacity:.35;}
-.rnd.danger{color:#C0392B;border-color:#F3B4AB;}
-.range{flex:1;min-width:0;}
-.order{display:flex;align-items:center;gap:8px;margin:4px 0 10px;}
-.mini{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;
-  font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;}
-.mini:disabled{opacity:.4;}
-.order .hint{font-size:11.5px;color:var(--mute);margin-left:auto;}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px;}
-.thumb{width:56px;height:56px;padding:0;border:2px solid var(--line);border-radius:10px;
-  overflow:hidden;background:#fff;cursor:pointer;}
-.thumb.on{border-color:var(--primary);box-shadow:0 0 0 2px rgba(242,80,63,.2);}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block;}
-.addtile{width:56px;height:56px;border:2px dashed var(--line);border-radius:10px;background:#fff;
-  color:var(--primary);font-size:11px;font-weight:800;cursor:pointer;display:flex;
-  flex-direction:column;align-items:center;justify-content:center;gap:1px;font-family:inherit;}
-.addtile b{font-size:18px;line-height:1;}
-.bgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;}
-.bglabel{font-size:12.5px;font-weight:700;color:var(--mute);}
-.sw{display:flex;flex-wrap:wrap;gap:8px;}
-.sw button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;}
-.sw button.on{border-color:var(--primary);box-shadow:0 0 0 2px rgba(242,80,63,.2);}
-.file{display:block;padding:26px 12px;border:2px dashed var(--line);border-radius:12px;text-align:center;
-  color:var(--mute);font-size:14px;background:#fff;cursor:pointer;font-weight:700;}
-.file span{display:block;font-size:11.5px;font-weight:400;margin-top:4px;}
-.dlist .card{display:flex;gap:12px;align-items:center;}
-.dlist canvas{width:56px;border-radius:6px;flex:0 0 auto;background:#fff;}
-.dlist .info{flex:1;min-width:0;}
-.dlist .info b{display:block;font-size:14px;}
-.dlist .info span{font-size:12px;color:var(--mute);}
-.dlist .del{background:none;border:0;color:#C0392B;font-size:12.5px;font-weight:700;cursor:pointer;padding:6px;}
-table.sum{width:100%;border-collapse:collapse;font-size:13.5px;}
-table.sum td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top;}
-table.sum td:first-child{color:var(--mute);width:38%;}
-.err{background:#FFEDE9;color:#C0392B;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0;font-weight:700;}
-.ok-box{text-align:center;padding:26px 10px;}
-.ok-box .big{font-size:44px;}
-.load{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--mute);font-size:13px;}
-.spin{width:18px;height:18px;border:3px solid #E7E2D8;border-top-color:var(--primary);
-  border-radius:50%;animation:sp .8s linear infinite;}
-@keyframes sp{to{transform:rotate(360deg);}}
-.hint-box{background:#FFF9F0;border:1px solid #F0E2C8;border-radius:10px;padding:10px 12px;font-size:12.5px;margin:10px 0;}
-footer{text-align:center;color:var(--mute);font-size:11.5px;padding:22px 12px 6px;}
+/* ===== クラファン用だけの追加 ===== */
+.lp-cf .lp-plan-price{font-size:18px}
+.lp-cf .lp-plan-name small{display:block;font-family:var(--body);font-size:11px;font-weight:700;color:var(--primary-d);margin:0 0 2px -5px;line-height:1.4}
+.lp-sheets{margin-bottom:8px}
+.lp-sheets .lp-tab{display:flex;align-items:center;justify-content:center;gap:5px}
+.lp-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 10px;font-size:11.5px;color:var(--soft-ink)}
+.lp-mini.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lp-picked{font-size:12px;color:var(--soft-ink);margin:12px 2px 0;line-height:1.7}
+.lp-picked b{color:var(--ink)}
+.lp-copy{margin-top:12px}
+.lp-final2{gap:12px}
+.lp-final2 .lp-finalimg{max-width:44%}
+.lp-unused{margin:0 0 14px}
 </style>
 </head>
 <body>
-<header><div class="h-in">
-  <h1>LOCO-P リターン入稿</h1>
-  <p>CAMPFIRE でご支援いただいた方専用のデザイン受付フォームです</p>
-</div></header>
-<div class="wrap">
-  <div class="steps" id="steps"></div>
-  <div class="stepname" id="stepname"></div>
-  <div id="view"></div>
-</div>
-<div class="nav" id="nav"><div class="in"></div></div>
-<footer>LOCO-P（株式会社さむらい）｜山口県下関市<br>お問い合わせ：mihara@kihoukai.or.jp</footer>
-
+<div id="root"></div>
+<noscript>このページを使うには JavaScript を有効にしてください。</noscript>
 <script>
-/* ===================================================================
-   LOCO-P CAMPFIRE リターン入稿アプリ
-   ケース作成の操作感・描画は通常版アプリと同じ仕様に揃えています。
-   --- 変更が必要になったら、この設定ブロックだけ直せばOK ---
-   =================================================================== */
-var IMGBB_KEY = "dd1bf14593abaa5519ccffd61a022aab";
-var W3F_KEY   = "b113d10b-f725-49e9-b41b-b8a401260d53";
-var SHOP_NAME = "LOCO-P（株式会社さむらい）";
-var OUT_LONG  = 1300;   // 仕上がり画像の長辺(px)
-var MAX_PHOTOS = 5;     // 1つのケースに置ける写真の枚数
-var MIN_SCALE = 0.15, MAX_SCALE = 4;   // 拡大縮小の範囲
-var STAGE_H   = 360;    // 編集プレビューの高さ
-
-/* リターン一覧（CAMPFIREのリターンと対応） */
-var REWARDS = [
-  /* 第2弾（2026/10/22〜11/30） cases=ケース本体の個数 / sheets=着せ替えシートの枚数
-     cases が 0 のものは「既にケースをお持ちの方」向け → お持ちのケースの機種を聞く */
-  { id:"a2500",  label:"2,500円｜【超早割限定10個】はじめてセット（ケース1コ＋シート1枚）",        cases:1, sheets:1 },
-  { id:"b2500",  label:"2,500円｜【超早割】リピーターセット（シートのみ2枚・ケースをお持ちの方）",  cases:0, sheets:2 },
-  { id:"a2700",  label:"2,700円｜【早割・限定20個】はじめてセット（ケース1コ＋シート1枚）",        cases:1, sheets:1 },
-  { id:"b2800",  label:"2,800円｜【クラファン特別価格】リピーターセット（シートのみ2枚・ケースをお持ちの方）", cases:0, sheets:2 },
-  { id:"a3000",  label:"3,000円｜【通常応援】はじめてセット（ケース1コ＋シート1枚）",              cases:1, sheets:1 },
-  { id:"c3000",  label:"3,000円｜【超早割】着せ替え体験セット（ケース1コ＋シート2枚）",            cases:1, sheets:2 },
-  { id:"c3800",  label:"3,800円｜【早割】着せ替え体験セット（ケース1コ＋シート2枚）",              cases:1, sheets:2 },
-  { id:"c4000",  label:"4,000円｜【クラファン特別価格】着せ替え体験セット（ケース1コ＋シート2枚）", cases:1, sheets:2 },
-  { id:"d5000",  label:"5,000円｜【ペア割り・限定20個】（ケース2コ＋シート2枚）",                  cases:2, sheets:2 }
-];
-
-/* 機種リスト（通常版と同じ。機種追加はここに1行足すだけ） */
-var ISL = { x:0.05, y:0.05, w:0.40, h:0.21, r:0.06 };
-var DEVICES = [
-  { label:"iPhone", models:[
-    { name:"iPhone SE（第2/3世代）", tag:"iPhone SE-MCC-B",  ratio:0.49, cam:"single",   island:{x:0.055,y:0.04,w:0.30,h:0.075,r:0.5} },
-    { name:"iPhone 12",          tag:"iPhone 12-MCC-B",       ratio:0.48, cam:"two-vert", island:{x:0.05,y:0.05,w:0.34,h:0.16,r:0.06} },
-    { name:"iPhone 13 / 14",     tag:"iPhone 13/14-MCC-B",    ratio:0.48, cam:"two-diag", island:ISL },
-    { name:"iPhone 15",          tag:"iPhone 15-MCC-B",       ratio:0.47, cam:"two-diag", island:ISL },
-    { name:"iPhone 15 Pro",      tag:"iPhone 15Pro-MCC-B",    ratio:0.47, cam:"three",    island:ISL },
-    { name:"iPhone 16",          tag:"iPhone 16-MCC-B",       ratio:0.47, cam:"two-vert", island:ISL },
-    { name:"iPhone 16e / 17e",   tag:"iPhone 16e-MCC-B",      ratio:0.47, cam:"single",   island:{x:0.05,y:0.05,w:0.42,h:0.09,r:0.5} },
-    { name:"iPhone 16 Pro",      tag:"iPhone 16Pro-MCC-B",    ratio:0.47, cam:"three",    island:ISL },
-    { name:"iPhone 16 Pro Max",  tag:"iPhone 16ProMax-MCC-B", ratio:0.48, cam:"three",    island:ISL },
-    { name:"iPhone 17",          tag:"iPhone 17-MCC-B",       ratio:0.47, cam:"two-vert", island:ISL },
-    { name:"iPhone 17 Pro",      tag:"iPhone 17Pro-MCC-B",    ratio:0.47, cam:"wide",     island:{x:0.04,y:0.04,w:0.92,h:0.25,r:0.06} },
-    { name:"iPhone 17 Pro Max",  tag:"iPhone 17ProMax-MCC-B", ratio:0.48, cam:"wide",     island:{x:0.04,y:0.04,w:0.92,h:0.24,r:0.06} },
-    // iPhone 18 Pro / 18 Pro Max は着せ替えシートが17 Pro / 17 Pro Maxと共通 → 製作用タグ・形状も同じ
-    { name:"iPhone 18 Pro",      tag:"iPhone 17Pro-MCC-B",    ratio:0.47, cam:"wide",     island:{x:0.04,y:0.04,w:0.92,h:0.25,r:0.06} },
-    { name:"iPhone 18 Pro Max",  tag:"iPhone 17ProMax-MCC-B", ratio:0.48, cam:"wide",     island:{x:0.04,y:0.04,w:0.92,h:0.24,r:0.06} }
-  ]},
-  { label:"Galaxy", models:[
-    { name:"Galaxy S26", tag:"SAMSUNG S26-MCC-B", ratio:0.46, cam:"galaxy", island:{x:0.05,y:0.045,w:0.44,h:0.34,r:0.06} },
-    { name:"Galaxy A55", tag:"SAMSUNG A55-MCC-B", ratio:0.48, cam:"galaxy", island:{x:0.05,y:0.04,w:0.40,h:0.32,r:0.06} },
-    { name:"Galaxy A56", tag:"SAMSUNG A56-MCC-B", ratio:0.48, cam:"galaxy", island:{x:0.05,y:0.04,w:0.40,h:0.32,r:0.06} }
-  ]},
-  { label:"Google Pixel", models:[
-    { name:"Pixel 8a", tag:"Google Pixel8A-MCC-B", ratio:0.48, cam:"pixel", island:{x:0.06,y:0.05,w:0.52,h:0.11,r:0.5} },
-    { name:"Pixel 9a", tag:"Google Pixel9A-MCC-B", ratio:0.47, cam:"pixel", island:{x:0.06,y:0.045,w:0.42,h:0.10,r:0.5} },
-    { name:"Pixel 10", tag:"Google Pixel10-MCC-B", ratio:0.47, cam:"pixel", island:{x:0.05,y:0.045,w:0.68,h:0.14,r:0.5} }
-  ]}
-];
-var PALETTE = ["#FFFFFF","#000000","#3FA9F5","#FF8FB1","#19C3A6","#FFE08A"]; // #F4F2EC はケース地色と同じで「透明」に見えるため外した
-
-/* ===== 共通ユーティリティ ===== */
-function allModels(){ var a=[]; DEVICES.forEach(function(g){ g.models.forEach(function(m){ a.push(m); }); }); return a; }
-/* 機種は「機種名」で見分ける（製作用タグは18 Pro＝17 Proのように複数機種で共通になるため） */
-function findModel(key){ var r=null; allModels().forEach(function(m){ if(!r && m.name===key) r=m; }); return r; }
-function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
-function uid(){ return "L"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
-function angle(a,b){ return Math.atan2(b.y-a.y, b.x-a.x)*180/Math.PI; }
-function mid(a,b){ return { x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; }
-function esc(s){ return (s==null?"":String(s)).replace(/[&<>"']/g, function(c){
-  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-
+/* =========================================================
+   LOCO-P 機種リスト（機種追加はこのブロックだけ編集すればOK）
+   ---------------------------------------------------------
+   1機種 = 1行。models の配列に行を足すだけで画面に追加されます。
+     name   : アプリに表示される機種名（お客さま向け・MCC-B等は付けない）
+     tag    : 機械のテンプレート名（注文メールに載る・機械の右上表示と同じにする）
+     ratio  : ケースの 横÷縦 の比率（スマホはだいたい 0.46〜0.49）
+     cam    : カメラの見た目 → "two-diag"(斜め2眼) / "two-vert"(縦2眼) /
+              "three"(3眼) / "single"(1眼カプセル) / "wide"(横長バー) /
+              "pixel"(Pixelバイザー型) / "galaxy"
+     island : カメラ穴の位置と大きさ（ケースに対する割合 x,y,w,h / r=角丸 0.5で完全カプセル）
+   ========================================================= */
+(function () {
+  var ISL = { x: 0.05, y: 0.05, w: 0.40, h: 0.21, r: 0.06 }; // 標準のカメラ島
+  window.LOCOP_DEVICES = [
+    { id: "iphone", label: "iPhone", models: [
+      { name: "iPhone SE（第2/3世代）", tag: "iPhone SE-MCC-B",  ratio: 0.49, cam: "single",   island: { x: 0.055, y: 0.04, w: 0.30, h: 0.075, r: 0.5 } },
+      { name: "iPhone 12",         tag: "iPhone 12-MCC-B",       ratio: 0.48, cam: "two-vert", island: { x: 0.05, y: 0.05, w: 0.34, h: 0.16, r: 0.06 } },
+      { name: "iPhone 13 / 14",    tag: "iPhone 13/14-MCC-B",    ratio: 0.48, cam: "two-diag", island: ISL },
+      { name: "iPhone 15",         tag: "iPhone 15-MCC-B",       ratio: 0.47, cam: "two-diag", island: ISL },
+      { name: "iPhone 15 Pro",     tag: "iPhone 15Pro-MCC-B",    ratio: 0.47, cam: "three",    island: ISL },
+      { name: "iPhone 16",         tag: "iPhone 16-MCC-B",       ratio: 0.47, cam: "two-vert", island: ISL },
+      { name: "iPhone 16e / 17e",        tag: "iPhone 16e-MCC-B",      ratio: 0.47, cam: "single",   island: { x: 0.05, y: 0.05, w: 0.42, h: 0.09, r: 0.5 } },
+      { name: "iPhone 16 Pro",     tag: "iPhone 16Pro-MCC-B",    ratio: 0.47, cam: "three",    island: ISL },
+      { name: "iPhone 16 Pro Max", tag: "iPhone 16ProMax-MCC-B", ratio: 0.48, cam: "three",    island: ISL },
+      { name: "iPhone 17",         tag: "iPhone 17-MCC-B",       ratio: 0.47, cam: "two-vert", island: ISL },
+      { name: "iPhone 17 Pro",     tag: "iPhone 17Pro-MCC-B",    ratio: 0.47, cam: "wide",     island: { x: 0.04, y: 0.04, w: 0.92, h: 0.25, r: 0.06 } },
+      { name: "iPhone 17 Pro Max", tag: "iPhone 17ProMax-MCC-B", ratio: 0.48, cam: "wide",     island: { x: 0.04, y: 0.04, w: 0.92, h: 0.24, r: 0.06 } },
+      // iPhone 18 Pro / 18 Pro Max は着せ替えシートが17 Pro / 17 Pro Maxと共通 → 製作用タグ・形状も同じ
+      { name: "iPhone 18 Pro",     tag: "iPhone 17Pro-MCC-B",    ratio: 0.47, cam: "wide",     island: { x: 0.04, y: 0.04, w: 0.92, h: 0.25, r: 0.06 } },
+      { name: "iPhone 18 Pro Max", tag: "iPhone 17ProMax-MCC-B", ratio: 0.48, cam: "wide",     island: { x: 0.04, y: 0.04, w: 0.92, h: 0.24, r: 0.06 } }
+    ] },
+    { id: "galaxy", label: "Galaxy", models: [
+      { name: "Galaxy S26",  tag: "SAMSUNG S26-MCC-B", ratio: 0.46, cam: "galaxy", island: { x: 0.05, y: 0.045, w: 0.44, h: 0.34, r: 0.06 } },
+      { name: "Galaxy A55",  tag: "SAMSUNG A55-MCC-B", ratio: 0.48, cam: "galaxy", island: { x: 0.05, y: 0.04, w: 0.40, h: 0.32, r: 0.06 } },
+      { name: "Galaxy A56",  tag: "SAMSUNG A56-MCC-B", ratio: 0.48, cam: "galaxy", island: { x: 0.05, y: 0.04, w: 0.40, h: 0.32, r: 0.06 } }
+    ] },
+    { id: "google", label: "Google Pixel", models: [
+      { name: "Pixel 8a", tag: "Google Pixel8A-MCC-B", ratio: 0.48, cam: "pixel", island: { x: 0.06, y: 0.05, w: 0.52, h: 0.11, r: 0.5 } },
+      { name: "Pixel 9a", tag: "Google Pixel9A-MCC-B", ratio: 0.47, cam: "pixel", island: { x: 0.06, y: 0.045, w: 0.42, h: 0.10, r: 0.5 } },
+      { name: "Pixel 10", tag: "Google Pixel10-MCC-B", ratio: 0.47, cam: "pixel", island: { x: 0.05, y: 0.045, w: 0.68, h: 0.14, r: 0.5 } }
+    ] }
+  ];
+})();
+</script>
+<script>
+/* ===== 通常版と同じ共通ヘルパー（index.html から取り込み） ===== */
 function bgName(c){
   var h=(c==null?"":(""+c)).trim().toUpperCase();
   if(h.charAt(0)!=="#")h="#"+h;
@@ -219,665 +235,897 @@ function bgName(c){
   var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,L=(mx+mn)/510;
   if(d<20)return L>0.9?"白系":L>0.6?"ライトグレー系":L>0.25?"グレー系":"黒系";
   var hue;
-  if(mx===r)hue=((g-b)/d+6)%6; else if(mx===g)hue=(b-r)/d+2; else hue=(r-g)/d+4;
+  if(mx===r)hue=((g-b)/d+6)%6;
+  else if(mx===g)hue=(b-r)/d+2;
+  else hue=(r-g)/d+4;
   hue*=60;
   var T=[[15,"赤系"],[45,"オレンジ系"],[68,"イエロー系"],[160,"グリーン系"],[200,"シアン系"],[255,"ブルー系"],[290,"パープル系"],[335,"ピンク系"],[361,"赤系"]];
   var nm="指定色";
-  for(var i=0;i<T.length;i++){ if(hue<=T[i][0]){ nm=T[i][1]; break; } }
+  for(var i=0;i<T.length;i++){if(hue<=T[i][0]){nm=T[i][1];break;}}
   if(L<0.25)nm="ダーク"+nm;
   return nm;
 }
+/* ===== LOCO-P 共通ヘルパー（通常版・クラファン用で同じコードを使う） ===== */
+var LP_UP = 2000;        // お店に送る写真の長辺(px)
+var LP_MINPX = 450;      // ケースの横幅あたり、これ未満の画素数だと仕上がりが粗くなる目安
+var LP_STORE = "locop_form_v1";
+var LP_KEEP = ["name", "mail", "method", "contact", "zip", "address"];
 
-/* ===== 描画（通常版アプリと同一のロジック） ===== */
-var FRAME = { x:0.035, y:0.025, w:0.93, h:0.95 };   // 印刷される枠
-function frameOf(W,H){ return { x:FRAME.x*W, y:FRAME.y*H, w:FRAME.w*W, h:FRAME.h*H }; }
-
-function ql(a,e,t,l,u,f){f=Math.min(f,l/2,u/2),a.moveTo(e+f,t),a.arcTo(e+l,t,e+l,t+u,f),a.arcTo(e+l,t+u,e,t+u,f),a.arcTo(e,t+u,e,t,f),a.arcTo(e,t,e+l,t,f),a.closePath()}
-function Ku(a,e,t,l,u,f){a.beginPath(),ql(a,e,t,l,u,f)}
-function Rn(a,e,t,l,u,f,o){f=Math.min(f,l/2,u/2),o=Math.min(o,l/2,u/2),a.moveTo(e+f,t),a.lineTo(e+l,t),a.lineTo(e+l,t+u-o),a.arcTo(e+l,t+u,e+l-o,t+u,o),a.lineTo(e,t+u),a.lineTo(e,t+f),a.arcTo(e,t,e+f,t,f),a.closePath()}
-function Xg(a,e,t,l,u){let f=l*.6;ql(a,e,t,f,u,f*.5),ql(a,e+l*.3,t,l*.7,u*.42,l*.16)}
-function Vg(a,e,t,l,u,f,o,d){let s=f*.6;Rn(a,e,t,l+s-e,u+o-t,d,s*.5);let i=l+f*.3,m=l+f,h=u+o*.42;ql(a,i,t,m-i,h-t,f*.14)}
-function Ya(a,e,t,l){a.beginPath(),a.arc(e,t,l,0,7),a.fillStyle="#2f2f34",a.fill(),a.lineWidth=Math.max(2,l*.22),a.strokeStyle="rgba(150,150,156,0.7)",a.stroke()}
-function Le(a,e,t,l,u){a.beginPath(),a.arc(e,t,l,0,7),a.fillStyle=u,a.fill()}
-function Yg(a,e,t,l,u){let f=e.x*l,o=e.y*u,d=e.w*l,s=e.h*u,i=e.r*l;if(a.save(),t==="galaxy"){a.beginPath(),Xg(a,f,o,d,s),a.fillStyle="rgba(236,234,228,0.96)",a.fill();let m=f+d*.3;Ya(a,m,o+s*.19,d*.21),Ya(a,m,o+s*.47,d*.18),Ya(a,m,o+s*.73,d*.18),Le(a,f+d*.66,o+s*.13,s*.03,"#cfcfd4"),Le(a,f+d*.62,o+s*.25,s*.018,"#888"),a.restore();return}if(Ku(a,f,o,d,s,i),a.fillStyle="rgba(236,234,228,0.96)",a.fill(),a.lineWidth=Math.max(1,l*.005),a.strokeStyle="rgba(0,0,0,0.12)",a.stroke(),t==="two-diag"){let m=s*.26;Ya(a,f+d*.3,o+s*.34,m),Ya(a,f+d*.62,o+s*.68,m),Le(a,f+d*.66,o+s*.26,s*.07,"#9aa"),Le(a,f+d*.3,o+s*.7,s*.05,"#777")}else if(t==="two-vert"){let m=s*.24;Ya(a,f+d*.34,o+s*.32,m),Ya(a,f+d*.34,o+s*.7,m),Le(a,f+d*.68,o+s*.3,s*.07,"#9aa"),Le(a,f+d*.68,o+s*.62,s*.05,"#777")}else if(t==="three"){let m=s*.26;Ya(a,f+d*.3,o+s*.3,m),Ya(a,f+d*.3,o+s*.7,m),Ya(a,f+d*.6,o+s*.5,m),Le(a,f+d*.8,o+s*.3,s*.07,"#9aa"),Le(a,f+d*.82,o+s*.62,s*.05,"#777")}else if(t==="wide"){let m=s*.24;Ya(a,f+d*.16,o+s*.3,m),Ya(a,f+d*.16,o+s*.7,m),Ya(a,f+d*.34,o+s*.5,m),Ku(a,f+d*.56,o+s*.16,d*.34,s*.68,s*.18),a.fillStyle="rgba(60,60,66,0.85)",a.fill(),Le(a,f+d*.73,o+s*.36,s*.1,"#cfcfd4"),Le(a,f+d*.73,o+s*.64,s*.08,"#222")}else if(t==="single"){let m=s*.38;Ya(a,f+d*.22,o+s*.5,m),Le(a,f+d*.46,o+s*.40,s*.09,"#9aa"),Le(a,f+d*.46,o+s*.66,s*.05,"#777")}else if(t==="pixel"){let m=s*.33;Ya(a,f+d*.30,o+s*.5,m),Ya(a,f+d*.55,o+s*.5,m),Le(a,f+d*.80,o+s*.5,s*.11,"#cfcfd4")}a.restore()}
-
-/* 本体レンダラ（通常版の dL と同じ） */
-function renderCase(a, e){
-  var t=e.layers, l=e.bg, u=e.W, f=e.H, o=e.radius, d=e.island, s=e.cam, i=e.withCam, m=e.selectedId;
-  a.save(); Ku(a,0,0,u,f,o); a.clip();
-  a.fillStyle="#F4F2EC"; a.fillRect(0,0,u,f);
-  var h=frameOf(u,f), p=Math.min(h.w,h.h)*.06;
-  var x=d.x*u, y=d.y*f, D=d.w*u, B=d.h*f, r=d.r*u, n=x+D-h.x, L=y+B-h.y;
-  a.save(); a.beginPath(); ql(a,h.x,h.y,h.w,h.h,p); a.clip();
-  a.fillStyle=l||"#ffffff"; a.fillRect(0,0,u,f);
-  t.forEach(function(I){
-    if(!I.img) return;
-    var b=Math.min(h.w/I.iw, h.h/I.ih)*I.relScale;
-    var T=h.x+h.w*(.5+I.fx), O=h.y+h.h*(.5+I.fy);
-    a.save(); a.translate(T,O); a.rotate(I.rot*Math.PI/180); a.scale(b,b);
-    a.drawImage(I.img, -I.iw/2, -I.ih/2, I.iw, I.ih); a.restore();
-  });
-  if(m){
-    var sel=null; t.forEach(function(A){ if(A.id===m) sel=A; });
-    if(sel && sel.img){
-      var A2=Math.min(h.w/sel.iw, h.h/sel.ih), b2=A2*sel.relScale;
-      var T2=h.x+h.w*(.5+sel.fx), O2=h.y+h.h*(.5+sel.fy);
-      a.save(); a.translate(T2,O2); a.rotate(sel.rot*Math.PI/180);
-      var U=sel.iw*b2/2, Ba=sel.ih*b2/2;
-      a.setLineDash([6,4]); a.lineWidth=2; a.strokeStyle="#FF6B5E";
-      a.strokeRect(-U,-Ba,U*2,Ba*2); a.restore();
+/* お届け先の入力を端末から読み込む（保存がなければ base のまま） */
+function lpInit(base) {
+  var o = {}, k;
+  for (k in base) o[k] = base[k];
+  if (!("zip" in o)) o.zip = "";
+  o.save = true; o.auto = "";
+  try {
+    var s = JSON.parse(localStorage.getItem(LP_STORE) || "null");
+    if (s && typeof s === "object") {
+      LP_KEEP.forEach(function (key) {
+        if (key in o && typeof s[key] === "string" && s[key]) o[key] = s[key];
+      });
     }
+  } catch (e) {}
+  if (["LINE", "電話", "メール"].indexOf(o.method) < 0) o.method = "LINE";
+  return o;
+}
+
+/* 送信が成功したら、お届け先の入力を端末に保存する（チェックを外した場合は消す） */
+function lpSave(form) {
+  try {
+    if (form && form.save === false) { localStorage.removeItem(LP_STORE); return; }
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(LP_STORE) || "{}") || {}; } catch (e) { s = {}; }
+    LP_KEEP.forEach(function (key) {
+      if (form && typeof form[key] === "string") s[key] = form[key];
+    });
+    localStorage.setItem(LP_STORE, JSON.stringify(s));
+  } catch (e) {}
+}
+
+/* 郵便番号（7桁）から住所を調べる。見つかったら cb(住所) を呼ぶ。失敗しても何もしない */
+var lpZipSeq = 0;
+function lpZip(value, cb) {
+  var z = String(value || "")
+    .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); })
+    .replace(/[^0-9]/g, "");
+  if (z.length !== 7) return;
+  var seq = ++lpZipSeq;
+  var clean = function (s) {
+    return String(s || "").replace(/以下に掲載がない場合/g, "").replace(/（.*?）/g, "").replace(/\(.*?\)/g, "");
+  };
+  var get = function (url, pick) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 6000);
+    return fetch(url, ctl ? { signal: ctl.signal } : undefined)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { clearTimeout(timer); return j ? pick(j) : ""; })
+      .catch(function () { clearTimeout(timer); return ""; });
+  };
+  get("https://zipcloud.ibsnet.co.jp/api/search?zipcode=" + z, function (j) {
+    var r = j && j.results && j.results[0];
+    return r ? clean(r.address1) + clean(r.address2) + clean(r.address3) : "";
+  }).then(function (s) {
+    if (s) return s;
+    return get("https://jp-postal-code-api.ttskch.com/api/v1/" + z + ".json", function (j) {
+      var a = j && j.addresses && j.addresses[0] && j.addresses[0].ja;
+      return a ? clean(a.prefecture) + clean(a.address1) + clean(a.address2) + clean(a.address3) + clean(a.address4) : "";
+    });
+  }).then(function (s) {
+    if (s && seq === lpZipSeq) cb(s);
+  });
+}
+
+/* 仕上がりが粗くなりそうな写真の番号（1始まり）を返す。frame は印刷枠 {w,h} */
+function lpLow(layers, frame) {
+  var out = [];
+  for (var i = 0; i < layers.length; i++) {
+    var L = layers[i];
+    if (!L || !L.iw || !L.ih) continue;
+    var scale = Math.min(frame.w / L.iw, frame.h / L.ih) * L.relScale;   // 画面上の倍率
+    var across = frame.w / scale;                                        // 枠の横幅に写る元写真の画素数
+    var sent = across * Math.min(1, LP_UP / Math.max(L.iw, L.ih));       // 送信時の縮小を加味
+    if (sent < LP_MINPX) out.push(i + 1);
   }
-  a.setLineDash([]); a.beginPath();
-  if(s==="galaxy") Vg(a,h.x,h.y,x,y,D,B,p); else Rn(a,h.x,h.y,n,L,p,r);
-  a.fillStyle="#F4F2EC"; a.fill(); a.restore();
-  a.setLineDash([]); a.beginPath(); ql(a,h.x,h.y,h.w,h.h,p);
-  if(s!=="galaxy") Rn(a,h.x,h.y,n,L,p,r);
-  a.lineWidth=Math.max(1,u*.006); a.strokeStyle="rgba(0,0,0,0.10)"; a.stroke();
-  a.restore();
-  if(i && d) Yg(a,d,s,u,f);
-  var S=Math.max(2,u*.016);
-  a.lineWidth=S; a.strokeStyle="rgba(255,255,255,0.7)";
-  Ku(a,S/2,S/2,u-S,f-S,o); a.stroke();
-}
-
-/* タップした位置にある写真を判定（通常版の Zg と同じ） */
-function hitLayer(layers, px, py, fr){
-  for(var s=layers.length-1; s>=0; s--){
-    var i=layers[s]; if(!i.img) continue;
-    var h=Math.min(fr.w/i.iw, fr.h/i.ih)*i.relScale;
-    var p=fr.x+fr.w*(.5+i.fx), x=fr.y+fr.h*(.5+i.fy);
-    var y=px-p, D=py-x, B=-i.rot*Math.PI/180;
-    var r=y*Math.cos(B)-D*Math.sin(B), n=y*Math.sin(B)+D*Math.cos(B);
-    if(Math.abs(r/h)<=i.iw/2 && Math.abs(n/h)<=i.ih/2) return i.id;
-  }
-  return null;
-}
-function drawThumb(cv, d, W){
-  var m = findModel(d.deviceTag);
-  var H = Math.round(W/(m?m.ratio:0.47));
-  cv.width=W; cv.height=H; cv.style.height="auto";
-  renderCase(cv.getContext("2d"), { layers:d.layers, bg:d.bg, W:W, H:H, radius:W*0.11,
-    island:m?m.island:ISL, cam:m?m.cam:"two-vert", withCam:true, selectedId:null });
-}
-
-/* ===== 状態 ===== */
-var S = {
-  step:0, reward:null,
-  backer:{ name:"", email:"" },
-  cases:[], designs:[], edit:null,
-  ship:{ name:"", zip:"", addr:"", method:"LINE", contact:"", notes:"" },
-  sending:false, sent:false, orderNo:"", error:"", loading:false, msg:"", imgFailed:false
-};
-var STEP_NAMES = ["支援内容の確認","ケースの機種","デザインの作成","お届け先","内容の確認"];
-function sheetsOnly(){ return !!(S.reward && S.reward.cases===0 && S.reward.sheets>0); }
-var $view=document.getElementById("view"), $nav=document.getElementById("nav").firstElementChild;
-var $steps=document.getElementById("steps"), $sname=document.getElementById("stepname");
-
-function totalCases(){ var n=0; S.cases.forEach(function(c){ n+=c.qty; }); return n; }
-function totalSheets(){ var n=0; S.designs.forEach(function(d){ n+=d.qty; }); return n; }
-/* ケース本体で選んだ機種だけをシートの対象にする（間違い防止） */
-function allowedModels(){
-  var seen={}, out=[];
-  S.cases.forEach(function(c){ if(!seen[c.tag]){ seen[c.tag]=1; var m=findModel(c.tag); if(m) out.push(m); } });
   return out;
 }
 
-function render(){
-  if(S.sent){ renderDone(); return; }
-  $steps.innerHTML="";
-  for(var i=0;i<5;i++){
-    var e=document.createElement("div");
-    e.className = i===S.step ? "on" : (i<S.step ? "done" : "");
-    $steps.appendChild(e);
-  }
-  $sname.textContent = "STEP "+(S.step+1)+" / 5 ・ "+STEP_NAMES[S.step];
-  ({0:stepBacker,1:stepCases,2:stepDesigns,3:stepShip,4:stepConfirm})[S.step]();
-  window.scrollTo(0,0);
-}
-
-/* ---------- STEP1 ---------- */
-function stepBacker(){
-  var h = '<h2><span class="num">1</span>ご支援内容の確認</h2>'
-    + '<p class="lead">CAMPFIREでご支援いただいた内容を教えてください。お名前と、<b>ご支援時に登録されたメールアドレス</b>で照合いたします。</p>'
-    + '<label class="f">お名前 <span>（CAMPFIREのご支援時のお名前）</span></label>'
-    + '<input type="text" id="bname" value="'+esc(S.backer.name)+'" placeholder="山口 太郎">'
-    + '<label class="f">ご支援時のメールアドレス</label>'
-    + '<input type="email" id="bmail" value="'+esc(S.backer.email)+'" placeholder="example@mail.com">'
-    + '<label class="f">選んだリターン</label>';
-  REWARDS.forEach(function(r){
-    h += '<div class="card '+(S.reward&&S.reward.id===r.id?"sel":"")+'" data-r="'+r.id+'" style="padding:12px;margin-bottom:8px;cursor:pointer">'
-      + '<b style="font-size:14px">'+esc(r.label)+'</b>'
-      + (r.noItem ? '<div class="muted" style="margin-top:3px">'+esc(r.noItem)+'</div>' : '')
-      + (r.one ? '<div class="muted" style="margin-top:3px">全て同じデザインでお作りします</div>' : '')
-      + '</div>';
-  });
-  if(S.reward && S.reward.noItem)
-    h += '<div class="hint-box">このプランはデザインの入稿が不要です。ご支援ありがとうございます！ご不明な点は mihara@kihoukai.or.jp までご連絡ください。</div>';
-  $view.innerHTML = h;
-  document.getElementById("bname").oninput=function(e){ S.backer.name=e.target.value; navUpdate(); };
-  document.getElementById("bmail").oninput=function(e){ S.backer.email=e.target.value; navUpdate(); };
-  [].forEach.call(document.querySelectorAll("[data-r]"), function(el){
-    el.onclick=function(){
-      var r=null; REWARDS.forEach(function(x){ if(x.id===el.getAttribute("data-r")) r=x; });
-      S.reward=r; S.cases=[]; S.designs=[]; render();
-    };
-  });
-  nav(null, "次へ", function(){ S.step=1; render(); }, canNext1());
-}
-function canNext1(){ return !!(S.backer.name.trim() && /@/.test(S.backer.email) && S.reward && !S.reward.noItem); }
-
-/* ---------- STEP2 ---------- */
-function stepCases(){
-  var so=sheetsOnly(), need=S.reward.cases, now=totalCases();
-  var ok = so ? S.cases.length>0 : now===need;
-  var h;
-  if(so){
-    h='<h2><span class="num">2</span>お持ちのケースの機種</h2>'
-      + '<p class="lead">このプランは着せ替えシートのみです。<b>すでにお持ちのLOCO-Pケースの機種</b>を選んでください（複数の機種に分けても大丈夫です）。<br><b>ここで選んだ機種が、次のシート作成でそのまま使われます。</b></p>';
-  } else {
-    h='<h2><span class="num">2</span>ケース本体の機種</h2>'
-      + '<p class="lead">ケース本体は <b>'+need+'コ</b> です。お使いの機種ごとに個数を指定してください。ご家族やお友だちで機種が違っても大丈夫です。<br><b>ここで選んだ機種が、次のシート作成でそのまま使われます。</b></p>'
-      + '<div class="tot '+(now===need?"ok":(now>need?"over":""))+'"><span>指定済み</span><span>'+now+' / '+need+' コ</span></div>';
-  }
-  S.cases.forEach(function(c,i){
-    var m=findModel(c.tag);
-    h += '<div class="card"><b style="font-size:14px">'+esc(m?m.name:"?")+'</b>'
-      + '<div class="cnt" style="margin-top:8px">'
-      + (so ? '' : '<button data-cm="'+i+'">−</button><div class="v">'+c.qty+'コ</div><button data-cp="'+i+'">＋</button>')
-      + '<button class="del" data-cd="'+i+'" style="margin-left:auto;background:none;border:0;color:#C0392B;font-weight:700;cursor:pointer">削除</button>'
-      + '</div></div>';
-  });
-  h += '<button class="btn ghost sm" id="addcase" style="margin-top:6px">＋ 機種を追加する</button><div id="picker"></div>';
-  $view.innerHTML=h;
-  [].forEach.call(document.querySelectorAll("[data-cp]"),function(b){ b.onclick=function(){ S.cases[+b.getAttribute("data-cp")].qty++; render(); }; });
-  [].forEach.call(document.querySelectorAll("[data-cm]"),function(b){ b.onclick=function(){ var i=+b.getAttribute("data-cm"); if(S.cases[i].qty>1)S.cases[i].qty--; render(); }; });
-  [].forEach.call(document.querySelectorAll("[data-cd]"),function(b){ b.onclick=function(){ S.cases.splice(+b.getAttribute("data-cd"),1); S.designs=[]; render(); }; });
-  document.getElementById("addcase").onclick=function(){ showPicker(function(tag){
-    var hit=false; S.cases.forEach(function(c){ if(c.tag===tag){ if(!so) c.qty++; hit=true; } });
-    if(!hit) S.cases.push({tag:tag,qty:1});
-    render();
-  }); };
-  nav("戻る","次へ",function(){ S.step=2; render(); }, ok, function(){ S.step=0; render(); });
-}
-function showPicker(cb){
-  var p=document.getElementById("picker");
-  var h='<div class="card" style="margin-top:10px"><b style="font-size:14px">機種を選ぶ</b>';
-  DEVICES.forEach(function(g){
-    h+='<div class="dev-group" style="margin-top:12px"><h3>'+esc(g.label)+'</h3><div class="dev-grid">';
-    g.models.forEach(function(m){ h+='<div class="dev" data-pk="'+esc(m.name)+'">'+esc(m.name)+'</div>'; });
-    h+='</div></div>';
-  });
-  p.innerHTML=h+'</div>';
-  [].forEach.call(p.querySelectorAll("[data-pk]"),function(el){ el.onclick=function(){ cb(el.getAttribute("data-pk")); }; });
-  if(p.scrollIntoView) p.scrollIntoView({behavior:"smooth",block:"start"});
-}
-
-/* ---------- STEP3 一覧 ---------- */
-function stepDesigns(){
-  if(S.edit){ renderEditor(); return; }
-  var need=S.reward.sheets, now=totalSheets();
-  var h='<h2><span class="num">3</span>着せ替えシートのデザイン</h2>'
-    + '<p class="lead">シートは全部で <b>'+need+'枚</b> です。'
-    + (S.reward.one ? '同じデザインで'+need+'枚お作りします。' : 'デザインを作って「何枚作るか」を指定してください。')
-    + '</p>'
-    + '<div class="tot '+(now===need?"ok":(now>need?"over":""))+'"><span>作成済み</span><span>'+now+' / '+need+' 枚</span></div><div class="dlist">';
-  S.designs.forEach(function(d,i){
-    var m=findModel(d.deviceTag);
-    h+='<div class="card"><canvas id="th'+i+'"></canvas><div class="info">'
-      + '<b>デザイン'+(i+1)+'（'+d.qty+'枚）</b><span>'+esc(m?m.name:"?")+'／写真'+d.layers.length+'枚／背景 '+esc(bgName(d.bg))+'</span></div>'
-      + '<div style="display:flex;flex-direction:column;gap:4px">'
-      + '<button class="del" data-ed="'+i+'" style="color:#0a7c69">編集</button>'
-      + '<button class="del" data-dd="'+i+'">削除</button></div></div>';
-  });
-  h+='</div>';
-  if(now<need) h+='<button class="btn ghost sm" id="adddes" style="margin-top:6px">＋ デザインを作る</button>';
-  $view.innerHTML=h;
-  S.designs.forEach(function(d,i){ drawThumb(document.getElementById("th"+i), d, 100); });
-  var add=document.getElementById("adddes"); if(add) add.onclick=startDesign;
-  [].forEach.call(document.querySelectorAll("[data-dd]"),function(b){ b.onclick=function(){ S.designs.splice(+b.getAttribute("data-dd"),1); render(); }; });
-  [].forEach.call(document.querySelectorAll("[data-ed]"),function(b){ b.onclick=function(){
-    var i=+b.getAttribute("data-ed"); S.edit=S.designs[i]; S.edit._idx=i; render(); }; });
-  nav("戻る","次へ",function(){ S.step=3; render(); }, now===need, function(){ S.step=1; render(); });
-}
-function startDesign(){
-  var al=allowedModels();
-  var rest=S.reward.sheets-totalSheets();
-  S.edit={ id:uid(), deviceTag:(al[0]?al[0].name:allModels()[0].name),
-           qty:(S.reward.one?S.reward.sheets:Math.min(1,rest)),
-           bg:"#FFFFFF", layers:[], sel:null, _idx:-1 };
-  S.msg=""; render();
-}
-
-/* ---------- STEP3 エディタ（通常版と同じ操作感） ---------- */
-function curLayer(){
-  var d=S.edit, r=null;
-  d.layers.forEach(function(L){ if(L.id===d.sel) r=L; });
-  return r;
-}
-function renderEditor(){
-  var d=S.edit, m=findModel(d.deviceTag), al=allowedModels();
-  var rest=S.reward.sheets-totalSheets()+(d._idx>=0?S.designs[d._idx].qty:0);
-  var sel=curLayer();
-  var h='<h2><span class="num">3</span>デザインを作る</h2>';
-
-  /* 機種：ケース本体で選んだものだけ */
-  h+='<label class="f">機種 <span>（ケース本体で選んだ機種から選べます）</span></label>';
-  if(al.length<=1){
-    h+='<div class="card" style="padding:12px;margin-bottom:4px"><b style="font-size:14px">'+esc(m?m.name:"?")+'</b></div>';
-  } else {
-    h+='<div class="dev-grid" style="margin-bottom:4px">';
-    al.forEach(function(mm){ h+='<div class="dev '+(mm.name===d.deviceTag?"on":"")+'" data-md="'+esc(mm.name)+'">'+esc(mm.name)+'</div>'; });
-    h+='</div>';
-  }
-  h+='<div class="modeltag">'+esc(m?m.tag:"")+'</div>';
-
-  h+='<p class="lead">写真をタップで選択 → 1本指で移動、<b>2本指でつまんで拡大・縮小・回転</b>。＋で写真を組み合わせられます。</p>';
-
-  var m2=m||allModels()[0];
-  var HH=Math.min(STAGE_H, Math.round((window.innerHeight||700)*0.44));
-  var WW=Math.round(HH*m2.ratio);
-  h+='<div class="stage"><div class="case" id="case" style="width:'+WW+'px;height:'+HH+'px;border-radius:'+(WW*0.11)+'px">'
-    + '<canvas id="pv" style="width:'+WW+'px;height:'+HH+'px;border-radius:'+(WW*0.11)+'px"></canvas>'
-    + (d.layers.length?'':'<div class="empty">📷<span>写真がここに入ります</span></div>')
-    + '</div></div>'
-    + '<p class="camnote">カメラ部分はクリア（印刷なし）。それ以外の枠の中に画像が入ります。</p>';
-
-  h+='<div class="ctrl">'
-    + '<button class="rnd" id="zo" '+(sel?"":"disabled")+' aria-label="縮小">−</button>'
-    + '<input class="range" type="range" id="rg" min="'+MIN_SCALE+'" max="'+MAX_SCALE+'" step="0.01" value="'+(sel?sel.relScale:1)+'" '+(sel?"":"disabled")+'>'
-    + '<button class="rnd" id="zi" '+(sel?"":"disabled")+' aria-label="拡大">＋</button>'
-    + '<button class="rnd" id="rot" '+(sel?"":"disabled")+' aria-label="90度回転">⟳</button>'
-    + '<button class="rnd danger" id="del" '+(sel?"":"disabled")+' aria-label="削除">🗑</button>'
-    + '</div>'
-    + '<div class="order">'
-    + '<button class="mini" id="front" '+(sel?"":"disabled")+'>前面へ</button>'
-    + '<button class="mini" id="back" '+(sel?"":"disabled")+'>背面へ</button>'
-    + '<span class="hint">'+(sel?"選択中の写真を操作します":"写真をタップで選択")+'</span>'
-    + '</div>'
-    + '<div class="thumbs">';
-  d.layers.forEach(function(L){
-    h+='<button class="thumb'+(L.id===d.sel?" on":"")+'" data-ly="'+L.id+'"><img src="'+L.src+'" alt=""></button>';
-  });
-  if(d.layers.length<MAX_PHOTOS)
-    h+='<button class="addtile" id="addph"><b>＋</b><span>追加</span></button>';
-  h+='</div>';
-  if(!d.layers.length)
-    h+='<label class="file" id="drop">📷 写真をアップロード<span>タップして選ぶ／複数選択OK</span></label>';
-  if(S.msg) h+='<div class="err">'+esc(S.msg)+'</div>';
-
-  h+='<label class="f">背景色 <span>（写真のない余白の色）</span></label>'
-    + '<div class="bgrow"><div class="sw" id="sw"></div></div>'
-    + '<div style="margin-top:10px"><input type="color" id="cc" value="'+esc(d.bg)+'" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff"></div>';
-
-  if(!S.reward.one){
-    h+='<label class="f">このデザインを何枚つくりますか？ <span>（残り '+rest+' 枚）</span></label>'
-      + '<div class="cnt"><button id="qm">−</button><div class="v">'+d.qty+'枚</div><button id="qp">＋</button></div>';
-  } else {
-    h+='<div class="hint-box" style="margin-top:14px">このプランは同じデザインで '+S.reward.sheets+' 枚お作りします。</div>';
-  }
-  h+='<input type="file" id="fi" accept="image/*" multiple style="display:none">';
-  $view.innerHTML=h;
-
-  [].forEach.call(document.querySelectorAll("[data-md]"),function(el){
-    el.onclick=function(){ d.deviceTag=el.getAttribute("data-md"); renderEditor(); }; });
-
-  var fi=document.getElementById("fi");
-  fi.onchange=function(e){ addFiles(e.target.files); e.target.value=""; };
-  var drop=document.getElementById("drop"); if(drop) drop.onclick=function(){ fi.click(); };
-  var addph=document.getElementById("addph"); if(addph) addph.onclick=function(){ fi.click(); };
-  [].forEach.call(document.querySelectorAll("[data-ly]"),function(b){
-    b.onclick=function(){ d.sel=b.getAttribute("data-ly"); renderEditor(); }; });
-
-  var sw=document.getElementById("sw");
-  PALETTE.forEach(function(col){
-    var b=document.createElement("button");
-    b.style.background=col; b.className=(col.toUpperCase()===d.bg.toUpperCase()?"on":"");
-    b.onclick=function(){ d.bg=col; renderEditor(); };
-    sw.appendChild(b);
-  });
-  document.getElementById("cc").oninput=function(e){ d.bg=e.target.value; paint(); };
-
-  if(sel){
-    document.getElementById("zi").onclick=function(){ sel.relScale=clamp(sel.relScale+0.12,MIN_SCALE,MAX_SCALE); syncRange(); paint(); };
-    document.getElementById("zo").onclick=function(){ sel.relScale=clamp(sel.relScale-0.12,MIN_SCALE,MAX_SCALE); syncRange(); paint(); };
-    document.getElementById("rg").oninput=function(e){ sel.relScale=clamp(parseFloat(e.target.value),MIN_SCALE,MAX_SCALE); paint(); };
-    document.getElementById("rot").onclick=function(){ sel.rot=(sel.rot+90)%360; paint(); };
-    document.getElementById("del").onclick=function(){
-      d.layers=d.layers.filter(function(L){ return L.id!==sel.id; });
-      d.sel=d.layers.length?d.layers[d.layers.length-1].id:null; renderEditor(); };
-    document.getElementById("front").onclick=function(){
-      d.layers=d.layers.filter(function(L){ return L.id!==sel.id; }).concat([sel]); renderEditor(); };
-    document.getElementById("back").onclick=function(){
-      d.layers=[sel].concat(d.layers.filter(function(L){ return L.id!==sel.id; })); renderEditor(); };
-  }
-  if(!S.reward.one){
-    document.getElementById("qp").onclick=function(){ if(d.qty<rest){ d.qty++; renderEditor(); } };
-    document.getElementById("qm").onclick=function(){ if(d.qty>1){ d.qty--; renderEditor(); } };
-  }
-  setupStage(WW,HH);
-  nav("やめる",(d._idx>=0?"この内容で更新":"このデザインを追加"),function(){
-    if(d._idx>=0) S.designs[d._idx]=d; else S.designs.push(d);
-    S.edit=null; S.msg=""; render();
-  }, d.layers.length>0, function(){ S.edit=null; S.msg=""; render(); });
-}
-function syncRange(){ var r=document.getElementById("rg"), s=curLayer(); if(r&&s) r.value=s.relScale; }
-
-/* 写真の追加（複数同時OK・通常版と同じ初期配置） */
-function addFiles(files){
-  var d=S.edit;
-  var list=[].slice.call(files||[]).filter(function(f){ return f && (!f.type || f.type.indexOf("image/")===0); });
-  var room=MAX_PHOTOS-d.layers.length;
-  var use=list.slice(0,room);
-  S.msg="";
-  if(!use.length){ S.msg = room<=0 ? ("写真は最大"+MAX_PHOTOS+"枚までです。") : "画像ファイルを選んでください。"; renderEditor(); return; }
-  if(list.length>room) S.msg="写真は最大"+MAX_PHOTOS+"枚まで。"+room+"枚を追加しました。";
-  var left=use.length, added=[];
-  var done=function(){
-    left-=1;
-    if(left===0){
-      added.forEach(function(L){ d.layers.push(L); });
-      if(added.length) d.sel=added[added.length-1].id;
-      renderEditor();
-    }
+/* 仕上がりイメージを保存・シェアする（共有シートが使えない端末ではダウンロード） */
+function lpShare(urls, orderNo) {
+  var list = [].concat(urls || []).filter(Boolean);
+  if (!list.length) return;
+  var fname = function (i) { return "LOCO-P_" + orderNo + (list.length > 1 ? "_" + (i + 1) : "") + ".png"; };
+  var save = function () {
+    list.forEach(function (src, i) {
+      setTimeout(function () {
+        var a = document.createElement("a");
+        a.href = src; a.download = fname(i);
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 350);
+    });
   };
-  var fr=frameOf(100,Math.round(100/(findModel(d.deviceTag)||{ratio:.47}).ratio));
-  use.forEach(function(f){
-    var rd=new FileReader();
-    rd.onload=function(ev){
-      var src=ev.target.result, im=new Image();
-      im.onload=function(){
-        var iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
-        var first=(d.layers.length+added.length)===0, rel=1;
-        if(first){
-          var cover=Math.max(fr.w/iw, fr.h/ih), contain=Math.min(fr.w/iw, fr.h/ih);
-          rel=clamp(cover/contain, MIN_SCALE, MAX_SCALE);
-        }
-        var n=d.layers.length+added.length;
-        var off=first?0:clamp(0.07*n,0,0.26);
-        added.push({ id:uid(), src:src, img:im, iw:iw, ih:ih, fx:off, fy:off, relScale:rel, rot:0 });
-        done();
-      };
-      im.onerror=function(){ S.msg="読み込めない写真がありました（JPEG/PNGでお試しください）。"; done(); };
-      im.src=src;
-    };
-    rd.onerror=function(){ S.msg="ファイルを読み込めませんでした。"; done(); };
-    rd.readAsDataURL(f);
+  Promise.all(list.map(function (src, i) {
+    return fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
+      return new File([b], fname(i), { type: b.type || "image/png" });
+    });
+  })).then(function (files) {
+    if (navigator.canShare && navigator.canShare({ files: files })) {
+      return navigator.share({ files: files, title: "LOCO-P", text: "LOCO-Pでオリジナルのスマホケースをつくりました #LOCOP #ロコピー" });
+    }
+    save();
+  }).catch(function (e) {
+    if (e && e.name === "AbortError") return;
+    save();
   });
 }
 
-/* キャンバス＋ジェスチャー（1本指=移動／2本指=拡大縮小・回転） */
-var PT=new Map(), GEST=null, STG={W:0,H:0};
-function setupStage(W,H){
-  STG.W=W; STG.H=H;
-  var box=document.getElementById("case"), cv=document.getElementById("pv");
-  var dpr=Math.min(2, window.devicePixelRatio||1);
-  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
-  cv._dpr=dpr; paint();
-  PT.clear(); GEST=null;
-  var fr=frameOf(W,H);
-  box.onpointerdown=function(ev){
-    box.setPointerCapture(ev.pointerId);
-    PT.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-    var d=S.edit;
-    if(PT.size===1){
-      var r=box.getBoundingClientRect();
-      var id=hitLayer(d.layers, ev.clientX-r.left, ev.clientY-r.top, fr);
-      if(id){
-        var L=null; d.layers.forEach(function(x){ if(x.id===id) L=x; });
-        if(d.sel!==id){ d.sel=id; renderEditor(); return; }
-        GEST={mode:"drag", L:L, sx:ev.clientX, sy:ev.clientY, fx:L.fx, fy:L.fy};
-      } else { if(d.sel!==null){ d.sel=null; renderEditor(); } GEST=null; }
-    } else if(PT.size===2){
-      var L2=curLayer() || d.layers[d.layers.length-1];
-      if(L2){
-        d.sel=L2.id;
-        var p=[].slice.call(PT.values()), c=mid(p[0],p[1]);
-        GEST={mode:"pinch", L:L2, d0:dist(p[0],p[1]), a0:angle(p[0],p[1]),
-              mx:c.x, my:c.y, rel0:L2.relScale, rot0:L2.rot, fx:L2.fx, fy:L2.fy};
+/* 仕上がりイメージの下の帯を描く：左に「LOCO-P」、右に「製作用タグ ／ 受付番号」。
+   右の文字が長くて左と重なるときは、収まるまで文字を小さくする（収まるときは従来と同じ大きさ） */
+function lpStrip(ctx, text, W, y) {
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#23262F"; ctx.font = "700 30px 'M PLUS Rounded 1c', sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("LOCO-P", 24, y);
+  var room = W - 48 - ctx.measureText("LOCO-P").width - 18, size = 22;
+  ctx.fillStyle = "#6B6F7B"; ctx.textAlign = "right";
+  for (;;) {
+    ctx.font = "500 " + size + "px 'Noto Sans JP', sans-serif";
+    if (size <= 14 || ctx.measureText(text).width <= room) break;
+    size -= 1;
+  }
+  ctx.fillText(text, W - 24, y, room);
+  return size;
+}
+</script>
+<script>
+/* ===== 通常版と同じ「ケースの描画・写真の当たり判定」（index.html から取り込み） ===== */
+var Fo={x:.035,y:.025,w:.93,h:.95};
+function oL(a,e){return{x:Fo.x*a,y:Fo.y*e,w:Fo.w*a,h:Fo.h*e}}function ql(a,e,t,l,u,f){f=Math.min(f,l/2,u/2),a.moveTo(e+f,t),a.arcTo(e+l,t,e+l,t+u,f),a.arcTo(e+l,t+u,e,t+u,f),a.arcTo(e,t+u,e,t,f),a.arcTo(e,t,e+l,t,f),a.closePath()}function Ku(a,e,t,l,u,f){a.beginPath(),ql(a,e,t,l,u,f)}function Rn(a,e,t,l,u,f,o){f=Math.min(f,l/2,u/2),o=Math.min(o,l/2,u/2),a.moveTo(e+f,t),a.lineTo(e+l,t),a.lineTo(e+l,t+u-o),a.arcTo(e+l,t+u,e+l-o,t+u,o),a.lineTo(e,t+u),a.lineTo(e,t+f),a.arcTo(e,t,e+f,t,f),a.closePath()}function Xg(a,e,t,l,u){let f=l*.6;ql(a,e,t,f,u,f*.5),ql(a,e+l*.3,t,l*.7,u*.42,l*.16)}function Vg(a,e,t,l,u,f,o,d){let s=f*.6;Rn(a,e,t,l+s-e,u+o-t,d,s*.5);let i=l+f*.3,m=l+f,h=u+o*.42;ql(a,i,t,m-i,h-t,f*.14)}
+function Zg(a,e,t,l){let{x:u,y:f,w:o,h:d}=l;for(let s=a.length-1;s>=0;s--){let i=a[s];if(!i.img)continue;let h=Math.min(o/i.iw,d/i.ih)*i.relScale,p=u+o*(.5+i.fx),x=f+d*(.5+i.fy),y=e-p,D=t-x,B=-i.rot*Math.PI/180,r=y*Math.cos(B)-D*Math.sin(B),n=y*Math.sin(B)+D*Math.cos(B);if(Math.abs(r/h)<=i.iw/2&&Math.abs(n/h)<=i.ih/2)return i.id}return null}function Ya(a,e,t,l){a.beginPath(),a.arc(e,t,l,0,7),a.fillStyle="#2f2f34",a.fill(),a.lineWidth=Math.max(2,l*.22),a.strokeStyle="rgba(150,150,156,0.7)",a.stroke()}function Le(a,e,t,l,u){a.beginPath(),a.arc(e,t,l,0,7),a.fillStyle=u,a.fill()}function Yg(a,e,t,l,u){let f=e.x*l,o=e.y*u,d=e.w*l,s=e.h*u,i=e.r*l;if(a.save(),t==="galaxy"){a.beginPath(),Xg(a,f,o,d,s),a.fillStyle="rgba(236,234,228,0.96)",a.fill();let m=f+d*.3;Ya(a,m,o+s*.19,d*.21),Ya(a,m,o+s*.47,d*.18),Ya(a,m,o+s*.73,d*.18),Le(a,f+d*.66,o+s*.13,s*.03,"#cfcfd4"),Le(a,f+d*.62,o+s*.25,s*.018,"#888"),a.restore();return}if(Ku(a,f,o,d,s,i),a.fillStyle="rgba(236,234,228,0.96)",a.fill(),a.lineWidth=Math.max(1,l*.005),a.strokeStyle="rgba(0,0,0,0.12)",a.stroke(),t==="two-diag"){let m=s*.26;Ya(a,f+d*.3,o+s*.34,m),Ya(a,f+d*.62,o+s*.68,m),Le(a,f+d*.66,o+s*.26,s*.07,"#9aa"),Le(a,f+d*.3,o+s*.7,s*.05,"#777")}else if(t==="two-vert"){let m=s*.24;Ya(a,f+d*.34,o+s*.32,m),Ya(a,f+d*.34,o+s*.7,m),Le(a,f+d*.68,o+s*.3,s*.07,"#9aa"),Le(a,f+d*.68,o+s*.62,s*.05,"#777")}else if(t==="three"){let m=s*.26;Ya(a,f+d*.3,o+s*.3,m),Ya(a,f+d*.3,o+s*.7,m),Ya(a,f+d*.6,o+s*.5,m),Le(a,f+d*.8,o+s*.3,s*.07,"#9aa"),Le(a,f+d*.82,o+s*.62,s*.05,"#777")}else if(t==="wide"){let m=s*.24;Ya(a,f+d*.16,o+s*.3,m),Ya(a,f+d*.16,o+s*.7,m),Ya(a,f+d*.34,o+s*.5,m),Ku(a,f+d*.56,o+s*.16,d*.34,s*.68,s*.18),a.fillStyle="rgba(60,60,66,0.85)",a.fill(),Le(a,f+d*.73,o+s*.36,s*.1,"#cfcfd4"),Le(a,f+d*.73,o+s*.64,s*.08,"#222")}else if(t==="single"){let m=s*.38;Ya(a,f+d*.22,o+s*.5,m),Le(a,f+d*.46,o+s*.40,s*.09,"#9aa"),Le(a,f+d*.46,o+s*.66,s*.05,"#777")}else if(t==="pixel"){let m=s*.33;Ya(a,f+d*.30,o+s*.5,m),Ya(a,f+d*.55,o+s*.5,m),Le(a,f+d*.80,o+s*.5,s*.11,"#cfcfd4")}a.restore()}function dL(a,e){let{layers:t,bg:l,W:u,H:f,radius:o,island:d,cam:s,withCam:i,selectedId:m}=e;a.save(),Ku(a,0,0,u,f,o),a.clip(),a.fillStyle="#F4F2EC",a.fillRect(0,0,u,f);let h=oL(u,f),p=Math.min(h.w,h.h)*.06,x=d.x*u,y=d.y*f,D=d.w*u,B=d.h*f,r=d.r*u,n=x+D-h.x,L=y+B-h.y;a.save(),a.beginPath(),ql(a,h.x,h.y,h.w,h.h,p),a.clip(),a.fillStyle=l||"#ffffff",a.fillRect(0,0,u,f);for(let I of t){if(!I.img)continue;let b=Math.min(h.w/I.iw,h.h/I.ih)*I.relScale,T=h.x+h.w*(.5+I.fx),O=h.y+h.h*(.5+I.fy);a.save(),a.translate(T,O),a.rotate(I.rot*Math.PI/180),a.scale(b,b),a.drawImage(I.img,-I.iw/2,-I.ih/2,I.iw,I.ih),a.restore()}if(m){let I=t.find(A=>A.id===m);if(I&&I.img){let A=Math.min(h.w/I.iw,h.h/I.ih),b=A*I.relScale,T=h.x+h.w*(.5+I.fx),O=h.y+h.h*(.5+I.fy);a.save(),a.translate(T,O),a.rotate(I.rot*Math.PI/180);let U=I.iw*b/2,Ba=I.ih*b/2;a.setLineDash([6,4]),a.lineWidth=2,a.strokeStyle="#FF6B5E",a.strokeRect(-U,-Ba,U*2,Ba*2),a.restore()}}a.setLineDash([]),a.beginPath(),s==="galaxy"?Vg(a,h.x,h.y,x,y,D,B,p):Rn(a,h.x,h.y,n,L,p,r),a.fillStyle="#F4F2EC",a.fill(),a.restore(),a.setLineDash([]),a.beginPath(),ql(a,h.x,h.y,h.w,h.h,p),s!=="galaxy"&&Rn(a,h.x,h.y,n,L,p,r),a.lineWidth=Math.max(1,u*.006),a.strokeStyle="rgba(0,0,0,0.10)",a.stroke(),a.restore(),i&&d&&Yg(a,d,s,u,f);let S=Math.max(2,u*.016);a.lineWidth=S,a.strokeStyle="rgba(255,255,255,0.7)",Ku(a,S/2,S/2,u-S,f-S,o),a.stroke()}
+</script>
+<script>
+/* ===================================================================
+   LOCO-P クラファン用（リターン入稿）アプリ本体
+   -------------------------------------------------------------------
+   見た目（CSS）・機種リスト・ケースの描画・写真の当たり判定・共通機能は
+   通常版 index.html から build_cf.py が取り込みます。このファイルには
+   クラファン用に固有の「画面の流れ」だけを書いています。
+   リターンが変わったら REWARDS を直して build_cf.py を実行してください。
+   =================================================================== */
+(function () {
+"use strict";
+
+/* ============ 設定（変えるのは基本ここだけ） ============ */
+var IMGBB_KEY = "dd1bf14593abaa5519ccffd61a022aab";
+var W3F_KEY = "b113d10b-f725-49e9-b41b-b8a401260d53";
+var SHOP = {
+  name: "LOCO-P（株式会社さむらい）",
+  email: "mihara@kihoukai.or.jp",
+  ig: "https://www.instagram.com/loco_p.official/"
+};
+
+/* リターン一覧（CAMPFIRE 第2弾 2026/10/22〜11/30）
+   cases = ケース本体の個数 / sheets = 着せ替えシートの枚数
+   cases が 0 のものは「すでにケースをお持ちの方」向け → お持ちのケースの機種を聞く */
+var REWARDS = [
+  { id: "a2500", price: "2,500円", name: "【超早割限定10個】はじめてセット",          note: "クリアケース1コ＋着せ替えシート1枚", cases: 1, sheets: 1 },
+  { id: "b2500", price: "2,500円", name: "【超早割】リピーターセット",                note: "着せ替えシートのみ2枚／すでにケースをお持ちの方", cases: 0, sheets: 2 },
+  { id: "a2700", price: "2,700円", name: "【早割・限定20個】はじめてセット",          note: "クリアケース1コ＋着せ替えシート1枚", cases: 1, sheets: 1 },
+  { id: "b2800", price: "2,800円", name: "【クラファン特別価格】リピーターセット",    note: "着せ替えシートのみ2枚／すでにケースをお持ちの方", cases: 0, sheets: 2 },
+  { id: "a3000", price: "3,000円", name: "【通常応援】はじめてセット",                note: "クリアケース1コ＋着せ替えシート1枚", cases: 1, sheets: 1 },
+  { id: "c3000", price: "3,000円", name: "【超早割】着せ替え体験セット",              note: "クリアケース1コ＋着せ替えシート2枚", cases: 1, sheets: 2 },
+  { id: "c3800", price: "3,800円", name: "【早割】着せ替え体験セット",                note: "クリアケース1コ＋着せ替えシート2枚", cases: 1, sheets: 2 },
+  { id: "c4000", price: "4,000円", name: "【クラファン特別価格】着せ替え体験セット",  note: "クリアケース1コ＋着せ替えシート2枚", cases: 1, sheets: 2 },
+  { id: "d5000", price: "5,000円", name: "【ペア割り・限定20個】",                    note: "クリアケース2コ＋着せ替えシート2枚／ご家族やお友だちと", cases: 2, sheets: 2 }
+];
+
+/* ここから下は通常版と同じ値（通常版を変えたら合わせる） */
+var PALETTE = ["#FFFFFF", "#000000", "#3FA9F5", "#FF8FB1", "#19C3A6", "#FFE08A"];
+var MAX_PHOTOS = 5;      // 1枚のシートに置ける写真の数
+var STAGE_H = 360;       // 編集画面のケースの高さ(px)
+var OUT_H = 1300;        // 仕上がりイメージの高さ(px)
+var MIN_SCALE = 0.15, MAX_SCALE = 4;
+var LOAD_MAX = 2000;     // 読み込み時にこの長辺まで縮小（シートが複数あるためメモリ対策）
+var STEPS = ["返礼品", "機種", "写真", "お届け先", "入稿"];   // 4文字以上は2行に折れるので短く
+var DEVICES = window.LOCOP_DEVICES || [];
+
+/* ============ 小さな部品 ============ */
+var ICONS = {
+  camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+  phone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  upload: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  zoomIn: '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
+  zoomOut: '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/>'
+};
+function icon(name, size, cls) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide' + (cls ? " " + cls : "") + '" aria-hidden="true">' + ICONS[name] + "</svg>";
+}
+function esc(s) {
+  return (s == null ? "" : String(s)).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function uid() { return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return [].slice.call(document.querySelectorAll(sel)); }
+function on(sel, type, fn) { $$(sel).forEach(function (el) { el.addEventListener(type, fn); }); }
+function allModels() { var a = []; DEVICES.forEach(function (g) { g.models.forEach(function (m) { a.push(m); }); }); return a; }
+function findModel(name) { var r = null; allModels().forEach(function (m) { if (!r && m.name === name) r = m; }); return r; }
+function field(label, req, inner) {
+  return '<div class="lp-field"><label class="lp-label">' + esc(label) + (req ? "<i>必須</i>" : "") + "</label>" + inner + "</div>";
+}
+function li(k, v) { return '<div class="lp-li"><span>' + esc(k) + "</span><b>" + (v || "—") + "</b></div>"; }
+
+/* ============ 状態 ============ */
+var $root = document.getElementById("root");
+var S;
+function fresh() {
+  return {
+    step: 1, reward: null, tab: DEVICES.length ? DEVICES[0].id : "", models: [], modelKey: "", sheets: [], cur: 0,
+    form: lpInit({ name: "", mail: "", method: "LINE", contact: "", zip: "", address: "", notes: "" }),
+    orderNo: "", finals: [], sending: false, sent: false, warn: "", err: "", loading: false
+  };
+}
+function sheetsOnly() { return !!(S.reward && S.reward.cases === 0); }
+function maxModels() { return S.reward ? (sheetsOnly() ? S.reward.sheets : S.reward.cases) : 1; }
+function filled(i) { return !!(S.sheets[i] && S.sheets[i].layers.length); }
+function sheet() { return S.sheets[S.cur]; }
+function curLayer() { var sh = sheet(), r = null; if (sh) sh.layers.forEach(function (L) { if (L.id === sh.sel) r = L; }); return r; }
+function rewardLabel() { return S.reward.price + "｜" + S.reward.name + "（" + S.reward.note + "）"; }
+
+/* ケース本体の個数を、えらんだ機種に割りふる（1機種なら全部、2機種なら1コずつ…） */
+function distribute() {
+  var n = S.models.length; if (!n) return;
+  if (sheetsOnly()) { S.models.forEach(function (m) { m.qty = 1; }); return; }
+  var total = S.reward.cases, base = Math.floor(total / n), extra = total % n;
+  S.models.forEach(function (m, i) { m.qty = base + (i < extra ? 1 : 0); });
+}
+/* リターンの枚数ぶんのシートを用意し、機種を割り当てる（写真は残す）。
+   機種を選び直したときは、割り当てを最初からやり直す（機種A→シート1、機種B→シート2…） */
+function ensureSheets() {
+  var n = S.reward.sheets, names = S.models.map(function (m) { return m.name; }), pool = [];
+  S.models.forEach(function (m) { for (var i = 0; i < Math.max(1, m.qty); i++) pool.push(m.name); });
+  var key = S.reward.id + "|" + names.join("|"), redo = key !== S.modelKey;
+  S.modelKey = key;
+  while (S.sheets.length < n) S.sheets.push({ model: null, layers: [], bg: "#FFFFFF", sel: null });
+  S.sheets.length = n;
+  S.sheets.forEach(function (sh, i) { if (redo || names.indexOf(sh.model) < 0) sh.model = pool[i % pool.length]; });
+  if (S.cur >= n) S.cur = 0;
+}
+/* えらんだ機種のうち、シートが1枚も割り当てられていないもの */
+function unusedModels() {
+  return S.models.filter(function (m) { return !S.sheets.some(function (sh) { return sh.model === m.name; }); })
+    .map(function (m) { return m.name; });
+}
+function stageSize(m) { return { W: Math.round(STAGE_H * m.ratio), H: STAGE_H }; }
+
+/* ============ 画面の組み立て ============ */
+function render(animate) {
+  $root.innerHTML = '<div class="lp-root lp-cf">' + head() +
+    '<main class="lp-main"><section class="lp-sec"' + (animate ? "" : ' style="animation:none"') + ">" + body() + "</section></main>" +
+    foot() + "</div>";
+  bind();
+  if (animate) window.scrollTo(0, 0);
+}
+function head() {
+  var pips = STEPS.map(function (name, i) {
+    var n = i + 1, cls = n === S.step ? " on" : (n < S.step ? " done" : "");
+    return '<div class="lp-pip' + cls + '"><span>' + (n < S.step ? icon("check", 12) : n) + "</span>" + esc(name) + "</div>";
+  }).join("");
+  return '<header class="lp-head"><div class="lp-brand"><span class="lp-dot"></span><b>LOCO-P</b><span class="lp-tag">クラファン リターン入稿</span></div><div class="lp-steps">' + pips + "</div></header>";
+}
+function body() {
+  return [null, bodyReward, bodyModel, bodyPhoto, bodyShip, bodyConfirm][S.step]();
+}
+function foot() {
+  var back = '<span></span>', next;
+  if (S.step > 1) back = '<button class="lp-back" id="back">' + icon("left", 18) + "戻る</button>";
+  if (S.step < 5) {
+    var st = nextState();
+    next = '<button class="lp-next" id="next"' + (st.ok ? "" : " disabled") + ">" + esc(st.label) + icon("right", 18) + "</button>";
+  } else {
+    next = '<button class="lp-next" id="restart">' + icon("rotate", 16) + "最初から</button>";
+  }
+  return '<footer class="lp-foot">' + back + next + "</footer>";
+}
+/* 「次へ」ボタンの文言と、押せるかどうか */
+function nextState() {
+  if (S.step === 1) return { ok: !!S.reward, label: "次へ" };
+  if (S.step === 2) return { ok: S.models.length > 0, label: "次へ" };
+  if (S.step === 3) {
+    var rest = -1;
+    S.sheets.forEach(function (sh, i) { if (rest < 0 && !sh.layers.length && i !== S.cur) rest = i; });
+    return { ok: filled(S.cur), label: rest >= 0 ? "次のシートへ" : "次へ", rest: rest };
+  }
+  var f = S.form;
+  return { ok: !!(f.name.trim() && /.+@.+\..+/.test(f.mail.trim()) && f.contact.trim() && f.address.trim()), label: "内容を確認する" };
+}
+function refreshFoot() {
+  var el = $(".lp-foot"); if (!el) return;
+  el.outerHTML = foot(); bindFoot();
+}
+
+/* ---------- STEP1 リターン ---------- */
+function rewardName(r) {
+  var m = /^【(.+?)】(.+)$/.exec(r.name);
+  return m ? "<small>【" + esc(m[1]) + "】</small>" + esc(m[2]) : esc(r.name);
+}
+function bodyReward() {
+  var h = '<h1 class="lp-h1">リターンをえらぶ</h1>' +
+    '<p class="lp-lead">CAMPFIREで<b>ご支援いただいたリターン（返礼品）</b>をえらんでください。</p><div class="lp-plans">';
+  REWARDS.forEach(function (r) {
+    var sel = S.reward && S.reward.id === r.id;
+    h += '<button type="button" class="lp-plan' + (sel ? " on" : "") + '" data-r="' + r.id + '">' +
+      '<span class="lp-plan-check">' + (sel ? icon("check", 14) : "") + "</span>" +
+      '<span class="lp-plan-name">' + rewardName(r) + "</span>" +
+      '<span class="lp-plan-price">' + esc(r.price) + "</span>" +
+      '<span class="lp-plan-note">' + esc(r.note) + "</span></button>";
+  });
+  return h + '</div><p class="lp-note">ご支援いただいたリターンは、CAMPFIREから届いた支援完了メールでご確認いただけます。着せ替えシートは何度でも貼り替えできます。気分や季節でデザインを変えられます。</p>';
+}
+
+/* ---------- STEP2 機種 ---------- */
+function bodyModel() {
+  var so = sheetsOnly(), max = maxModels(), group = null;
+  DEVICES.forEach(function (g) { if (g.id === S.tab) group = g; });
+  if (!group) group = DEVICES[0];
+  var h = '<h1 class="lp-h1">' + (so ? "お持ちのケースの機種" : "機種をえらぶ") + "</h1>";
+  if (so) h += '<p class="lp-lead">このリターンは着せ替えシートのみです。<b>すでにお持ちのLOCO-Pケースの機種</b>をえらんでください。' + (max > 1 ? "機種のちがうケースをお持ちの方は、" + max + "つまでえらべます。" : "") + "</p>";
+  else if (max > 1) h += '<p class="lp-lead">ケース本体は<b>' + max + "コ</b>です。" + max + "コとも同じ機種なら1つ、別々の機種なら" + max + "つえらんでください。</p>";
+  else h += '<p class="lp-lead">お使いのスマホに合わせて、ぴったりのケースをお作りします。</p>';
+  h += '<div class="lp-tabs">' + DEVICES.map(function (g) {
+    return '<button class="lp-tab' + (g.id === group.id ? " on" : "") + '" data-tab="' + esc(g.id) + '">' + esc(g.label) + "</button>";
+  }).join("") + '</div><div class="lp-grid">';
+  group.models.forEach(function (m) {
+    var sel = S.models.some(function (x) { return x.name === m.name; });
+    h += '<button class="lp-model' + (sel ? " on" : "") + '" data-m="' + esc(m.name) + '">' + icon("phone", 16) + "<span>" + esc(m.name) + "</span>" + (sel ? icon("check", 16, "lp-mk") : "") + "</button>";
+  });
+  h += "</div>";
+  if (max > 1 && S.models.length) {
+    h += '<p class="lp-picked">えらんだ機種：<b>' + S.models.map(function (m) { return esc(m.name) + (so ? "" : " × " + m.qty + "コ"); }).join("　／　") + "</b></p>";
+  }
+  h += '<details class="lp-help"><summary>機種がわからないときは</summary><div><b>iPhone</b>：「設定」→「一般」→「情報」→「機種名」<br><b>Android</b>：「設定」→「デバイス情報（端末情報）」→「モデル」<br>※ すでにケースをお持ちの方は、そのケースと同じ機種をえらんでください。</div></details>';
+  return h + '<p class="lp-note">対応機種は順次追加しています。お探しの機種がない場合は、メール（' + esc(SHOP.email) + "）でご相談ください。</p>";
+}
+
+/* ---------- STEP3 写真 ---------- */
+function bodyPhoto() {
+  var h = '<h1 class="lp-h1">写真をえらぶ</h1>';
+  if (S.sheets.length > 1) {
+    h += '<div class="lp-tabs lp-sheets">' + S.sheets.map(function (sh, i) {
+      return '<button class="lp-tab' + (i === S.cur ? " on" : "") + '" data-sheet="' + i + '">シート' + (i + 1) + (filled(i) ? icon("check", 14) : "") + "</button>";
+    }).join("") + '</div><p class="lp-tiny">着せ替えシートは<b>全部で' + S.sheets.length + "枚</b>。1枚ずつデザインをつくります。</p>";
+  }
+  return h + '<div id="ph">' + photoArea() + "</div>";
+}
+function chips() {
+  if (S.models.length < 2) return "";
+  var sh = sheet();
+  return '<div class="lp-chips"><span>このシートの機種</span>' + S.models.map(function (m) {
+    return '<button class="lp-mini' + (m.name === sh.model ? " on" : "") + '" data-sm="' + esc(m.name) + '">' + esc(m.name) + "</button>";
+  }).join("") + "</div>";
+}
+function photoArea() {
+  var sh = sheet(), m = findModel(sh.model);
+  if (!sh.layers.length) {
+    var from = -1;
+    S.sheets.forEach(function (x, i) { if (from < 0 && i !== S.cur && x.layers.length) from = i; });
+    return chips() +
+      '<label class="lp-drop" id="drop"><input type="file" accept="image/*" multiple style="display:none" class="lp-file">' + icon("upload", 30) +
+      "<b>" + (S.loading ? "読み込み中…" : "写真をアップロード") + "</b><span>タップして選ぶ／複数選択OK／ドラッグ＆ドロップ／貼り付け</span></label>" +
+      (S.err ? '<p class="lp-err">' + esc(S.err) + "</p>" : "") +
+      (from >= 0 ? '<button type="button" class="lp-act wide lp-copy" id="copy" data-from="' + from + '">シート' + (from + 1) + "と同じ写真を使う</button>" : "");
+  }
+  var z = stageSize(m), r = z.W * 0.11;
+  return '<div class="lp-modeltag">' + esc(m.tag) + "</div>" + chips() +
+    '<p class="lp-lead">写真をタップで選択 → 1本指で移動、<b>2本指でつまんで拡大・縮小・回転</b>。＋で写真を組み合わせられます。</p>' +
+    '<div class="lp-stage"><div class="lp-case" id="case" style="width:' + z.W + "px;height:" + z.H + "px;border-radius:" + r + 'px">' +
+    '<canvas class="lp-canvas" id="pv" style="width:' + z.W + "px;height:" + z.H + "px;border-radius:" + r + 'px"></canvas></div></div>' +
+    '<p class="lp-camnote">カメラ部分はクリア（印刷なし）。それ以外の枠の中に画像が入ります。</p>' +
+    '<div id="qw"></div><div id="ctl">' + ctlHTML() + "</div>";
+}
+function ctlHTML() {
+  var sh = sheet(), L = curLayer(), dis = L ? "" : " disabled";
+  var h = '<div class="lp-ctrl">' +
+    '<button class="lp-rnd" id="zo"' + dis + ' aria-label="縮小">' + icon("zoomOut", 18) + "</button>" +
+    '<input class="lp-range" id="rg" type="range" min="' + MIN_SCALE + '" max="' + MAX_SCALE + '" step="0.01" value="' + (L ? L.relScale : 1) + '"' + dis + ' aria-label="大きさ">' +
+    '<button class="lp-rnd" id="zi"' + dis + ' aria-label="拡大">' + icon("zoomIn", 18) + "</button>" +
+    '<button class="lp-rnd" id="rot"' + dis + ' aria-label="90度回転">' + icon("rotate", 18) + "</button>" +
+    '<button class="lp-rnd danger" id="del"' + dis + ' aria-label="削除">' + icon("trash", 18) + "</button></div>" +
+    '<div class="lp-order"><button class="lp-mini" id="front"' + dis + '>前面へ</button><button class="lp-mini" id="backward"' + dis + ">背面へ</button>" +
+    '<span class="lp-hint">' + (L ? "選択中の写真を操作します" : "写真をタップで選択") + "</span></div>" +
+    '<div class="lp-thumbs">';
+  sh.layers.forEach(function (x) {
+    h += '<button class="lp-thumb' + (x.id === sh.sel ? " on" : "") + '" data-ly="' + x.id + '"><img src="' + x.src + '" alt=""></button>';
+  });
+  if (sh.layers.length < MAX_PHOTOS) {
+    h += '<label class="lp-addtile"><input type="file" accept="image/*" multiple style="display:none" class="lp-file">' + icon("plus", 20) + "<span>追加</span></label>";
+  }
+  h += "</div>" + (S.err ? '<p class="lp-err">' + esc(S.err) + "</p>" : "") +
+    '<div class="lp-bgrow"><span class="lp-bglabel">背景色</span><div class="lp-swatches">';
+  PALETTE.forEach(function (col) {
+    h += '<button class="lp-sw' + (sh.bg.toLowerCase() === col.toLowerCase() ? " on" : "") + '" style="background:' + col + '" data-bg="' + col + '" aria-label="背景色 ' + col + '"></button>';
+  });
+  return h + '<label class="lp-sw lp-swcustom" aria-label="背景色をえらぶ"><input type="color" id="cc" value="' + esc(sh.bg) + '"></label></div></div>';
+}
+
+/* ---------- STEP4 お届け先 ---------- */
+function bodyShip() {
+  var f = S.form;
+  return '<h1 class="lp-h1">お届け先</h1><p class="lp-lead">作成後、ご記入の連絡先・ご住所にお届けします。</p>' +
+    field("お名前", true, '<input class="lp-in" id="f_name" value="' + esc(f.name) + '" placeholder="山口 花子" autocomplete="name">') +
+    field("ご支援時のメールアドレス", true, '<input class="lp-in" id="f_mail" type="email" inputmode="email" value="' + esc(f.mail) + '" placeholder="example@mail.com" autocomplete="email">' +
+      '<p class="lp-ziphint">CAMPFIREに登録しているメールアドレスです。ご支援の確認に使います。</p>') +
+    field("ご連絡先", true, '<div class="lp-inline"><select class="lp-sel" id="f_method">' +
+      ["LINE", "電話", "メール"].map(function (x) { return "<option" + (f.method === x ? " selected" : "") + ">" + x + "</option>"; }).join("") +
+      '</select><input class="lp-in" id="f_contact" value="' + esc(f.contact) + '" placeholder="ID・番号・アドレス"></div>') +
+    field("郵便番号", false, '<input class="lp-in lp-zip" id="f_zip" value="' + esc(f.zip) + '" inputmode="numeric" autocomplete="postal-code" placeholder="750-0001" maxlength="8">' +
+      '<p class="lp-ziphint">7桁を入れると住所が自動で入ります。つづけて番地・建物名を入力してください。</p>') +
+    field("お届け先ご住所", true, '<textarea class="lp-in lp-ta" id="f_address" rows="2" placeholder="都道府県・市区町村・番地・建物名">' + esc(f.address) + "</textarea>") +
+    field("ご要望（任意）", false, '<textarea class="lp-in lp-ta" id="f_notes" rows="2" placeholder="機種の補足・仕上がりのご希望など">' + esc(f.notes) + "</textarea>") +
+    '<label class="lp-save"><input type="checkbox" id="f_save"' + (f.save !== false ? " checked" : "") + "><span>次回のために、お名前・ご連絡先・ご住所をこの端末に保存する</span></label>";
+}
+
+/* ---------- STEP5 確認・送信 ---------- */
+function sheetLine(sh) {
+  var m = findModel(sh.model);
+  return esc(m.name) + "（" + esc(m.tag) + "）／写真" + sh.layers.length + "枚／背景 " + esc(bgName(sh.bg));
+}
+function bodyConfirm() {
+  var f = S.form, so = sheetsOnly(), multi = S.sheets.length > 1;
+  var h = '<h1 class="lp-h1">入稿内容の確認</h1>' +
+    '<p class="lp-lead">内容を確認して、いちばん下の<b>送信ボタン</b>を押してください。入稿内容と画像が自動でお店に届きます。</p>' +
+    '<div class="lp-final' + (multi ? " lp-final2" : "") + '">' +
+    S.finals.map(function (u, i) { return '<img src="' + u + '" alt="仕上がりイメージ' + (multi ? i + 1 : "") + '" class="lp-finalimg">'; }).join("") + "</div>" +
+    '<div class="lp-card">' + li("受付番号", esc(S.orderNo)) + li("リターン", esc(S.reward.price + "｜" + S.reward.name));
+  if (multi) {
+    h += li(so ? "お持ちの機種" : "ケース本体", S.models.map(function (m) { return esc(m.name) + (so ? "" : " × " + m.qty + "コ"); }).join("<br>"));
+    S.sheets.forEach(function (sh, i) { h += li("シート" + (i + 1), sheetLine(sh)); });
+  } else {
+    h += li("機種", esc(findModel(S.sheets[0].model).name) + "（" + esc(findModel(S.sheets[0].model).tag) + "）") + li("写真", S.sheets[0].layers.length + "枚");
+  }
+  h += li("お名前", esc(f.name)) + li("ご支援メール", esc(f.mail)) + li("ご連絡先", esc(f.method + "／" + f.contact)) +
+    li("お届け先", esc((f.zip ? "〒" + f.zip + " " : "") + f.address)) + (f.notes ? li("ご要望", esc(f.notes)) : "") + "</div>";
+  var un = unusedModels();
+  if (un.length) h += '<p class="lp-qwarn lp-unused">⚠ ' + esc(un.join("・")) + " のシートがありません。写真の画面で「このシートの機種」をご確認ください（このままでよければ、そのまま入稿できます）。</p>";
+  h += '<div class="lp-send" id="sendbox">' + sendBox() + "</div>";
+  return h;
+}
+function sendBox() {
+  var h;
+  if (S.sent) {
+    h = '<div class="lp-sent">' + icon("check", 16) + "入稿が完了しました。スタッフが内容を確認し、順次制作・発送いたします。ありがとうございました。</div>" +
+      (S.warn ? '<p class="lp-warn">' + esc(S.warn) + "</p>" : "") +
+      '<div class="lp-after"><button type="button" class="lp-act wide" id="share">' + icon("upload", 16) + "仕上がりイメージを保存・シェア</button>" +
+      '<a class="lp-act wide ig" href="' + SHOP.ig + '" target="_blank" rel="noopener noreferrer">Instagramで作例を見る（@loco_p.official）</a></div>';
+  } else {
+    h = '<button class="lp-share" id="send"' + (S.sending ? " disabled" : "") + ">" +
+      (S.sending ? '<span class="lp-spin"></span>送信中…（画像を送っています）' : icon("send", 18) + "この内容で入稿する") + "</button>" +
+      '<p class="lp-shint">ボタンを押すと、<b>入稿内容と画像（仕上がりイメージ・元の写真）が自動でお店に届きます</b>。メールを開いたり、写真を添付したりする必要はありません。</p>' +
+      (S.warn ? '<p class="lp-warn">' + esc(S.warn) + "</p>" : "");
+  }
+  return h + '<p class="lp-note">画像を確認後、順次制作・発送いたします。送信後は、この画面を閉じて大丈夫です。</p>' +
+    '<p class="lp-note">※ キャラクターや芸能人の写真など、権利者の許可がない画像はお作りできない場合があります。</p>';
+}
+
+/* ============ イベント ============ */
+function go(step) { S.step = step; S.err = ""; render(true); }
+function bind() {
+  bindFoot();
+  if (S.step === 1) on("[data-r]", "click", function () {
+    var id = this.getAttribute("data-r"), r = null;
+    REWARDS.forEach(function (x) { if (x.id === id) r = x; });
+    if (!S.reward || S.reward.id !== r.id) { S.reward = r; S.models = []; }      // リターンを替えたら機種は選び直し
+    render(false);
+  });
+  if (S.step === 2) {
+    on("[data-tab]", "click", function () {
+      S.tab = this.getAttribute("data-tab");
+      if (maxModels() === 1) S.models = [];        // 通常版と同じ：タブを替えたら選び直し
+      render(false);
+    });
+    on("[data-m]", "click", function () {
+      var name = this.getAttribute("data-m"), max = maxModels();
+      var at = -1; S.models.forEach(function (m, i) { if (m.name === name) at = i; });
+      if (max === 1) S.models = [{ name: name, qty: 1 }];
+      else if (at >= 0) S.models.splice(at, 1);
+      else { S.models.push({ name: name, qty: 1 }); while (S.models.length > max) S.models.shift(); }
+      distribute(); render(false);
+    });
+  }
+  if (S.step === 3) bindPhoto();
+  if (S.step === 4) bindShip();
+  if (S.step === 5) bindSend();
+}
+function bindFoot() {
+  var b = $("#back"), n = $("#next"), r = $("#restart");
+  if (b) b.onclick = function () {
+    if (S.step === 3 && S.cur > 0) { S.cur -= 1; S.err = ""; render(true); return; }
+    go(S.step - 1);
+  };
+  if (n) n.onclick = function () {
+    var st = nextState(); if (!st.ok) return;
+    if (S.step === 2) { ensureSheets(); S.cur = 0; return go(3); }
+    if (S.step === 3 && st.rest >= 0) { S.cur = st.rest; S.err = ""; return render(true); }
+    if (S.step === 4) { prepareConfirm(); return go(5); }
+    go(S.step + 1);
+  };
+  if (r) r.onclick = function () {
+    var has = S.sheets.some(function (sh) { return sh.layers.length; });
+    if (!S.sent && has && !window.confirm("入力した内容をすべて消して、最初からやり直しますか？")) return;
+    S = fresh(); render(true);
+  };
+}
+
+/* ---------- 写真ステップ ---------- */
+var PT = new Map(), GEST = null;
+function bindPhoto() {
+  on("[data-sheet]", "click", function () { S.cur = +this.getAttribute("data-sheet"); S.err = ""; render(false); });
+  bindArea();
+}
+function redrawArea() {           // 写真エリアだけ作り直す（0枚⇄1枚以上の切り替えなど）
+  var ph = $("#ph"); if (!ph) return;
+  ph.innerHTML = photoArea(); bindArea(); refreshFoot();
+  $$("[data-sheet]").forEach(function (b, i) {
+    b.innerHTML = "シート" + (i + 1) + (filled(i) ? icon("check", 14) : "");
+  });
+}
+function bindArea() {
+  on("#ph [data-sm]", "click", function () { sheet().model = this.getAttribute("data-sm"); redrawArea(); });
+  var drop = $("#drop");
+  if (drop) {
+    drop.addEventListener("dragover", function (e) { e.preventDefault(); });
+    drop.addEventListener("drop", function (e) { e.preventDefault(); addFiles(e.dataTransfer.files); });
+  }
+  var copy = $("#copy");
+  if (copy) copy.onclick = function () {
+    var src = S.sheets[+copy.getAttribute("data-from")], sh = sheet();
+    sh.layers = src.layers.map(function (L) {
+      return { id: uid(), src: L.src, img: L.img, iw: L.iw, ih: L.ih, fx: L.fx, fy: L.fy, relScale: L.relScale, rot: L.rot };
+    });
+    sh.bg = src.bg; sh.sel = sh.layers.length ? sh.layers[sh.layers.length - 1].id : null;
+    redrawArea();
+  };
+  bindFiles("#ph");
+  if ($("#case")) { bindStage(); bindCtl(); }
+}
+function bindFiles(scope) {
+  on(scope + " .lp-file", "change", function () { addFiles(this.files); this.value = ""; });
+}
+function updateCtl() {            // 操作ボタン・サムネイル・背景色だけ作り直す（キャンバスには触らない）
+  var c = $("#ctl"); if (!c) return;
+  c.innerHTML = ctlHTML(); bindCtl(); bindFiles("#ctl");
+}
+function syncRange() { var r = $("#rg"), L = curLayer(); if (r && L) r.value = L.relScale; }
+function bindCtl() {
+  var sh = sheet(), L = curLayer();
+  var setScale = function (v) { var x = curLayer(); if (!x) return; x.relScale = clamp(v, MIN_SCALE, MAX_SCALE); syncRange(); paint(); };
+  var zo = $("#zo"), zi = $("#zi"), rg = $("#rg"), rot = $("#rot"), del = $("#del"), front = $("#front"), back = $("#backward"), cc = $("#cc");
+  if (zo) zo.onclick = function () { var x = curLayer(); if (x) setScale(x.relScale - 0.12); };
+  if (zi) zi.onclick = function () { var x = curLayer(); if (x) setScale(x.relScale + 0.12); };
+  if (rg) rg.oninput = function () { var x = curLayer(); if (!x) return; x.relScale = clamp(parseFloat(rg.value), MIN_SCALE, MAX_SCALE); paint(); };
+  if (rot) rot.onclick = function () { var x = curLayer(); if (!x) return; x.rot = (x.rot + 90) % 360; paint(); };
+  if (del) del.onclick = function () {
+    if (!sh.sel) return;
+    sh.layers = sh.layers.filter(function (x) { return x.id !== sh.sel; });
+    sh.sel = sh.layers.length ? sh.layers[sh.layers.length - 1].id : null;
+    if (!sh.layers.length) redrawArea(); else { updateCtl(); paint(); }
+  };
+  if (front) front.onclick = function () {
+    var x = curLayer(); if (!x) return;
+    sh.layers = sh.layers.filter(function (y) { return y.id !== x.id; }).concat([x]); updateCtl(); paint();
+  };
+  if (back) back.onclick = function () {
+    var x = curLayer(); if (!x) return;
+    sh.layers = [x].concat(sh.layers.filter(function (y) { return y.id !== x.id; })); updateCtl(); paint();
+  };
+  on("#ctl [data-ly]", "click", function () { sh.sel = this.getAttribute("data-ly"); updateCtl(); paint(); });
+  on("#ctl [data-bg]", "click", function () { sh.bg = this.getAttribute("data-bg"); updateCtl(); paint(); });
+  if (cc) {
+    cc.oninput = function () {
+      sh.bg = cc.value; paint();
+      $$("#ctl [data-bg]").forEach(function (b) { b.className = "lp-sw" + (b.getAttribute("data-bg").toLowerCase() === sh.bg.toLowerCase() ? " on" : ""); });
+    };
+  }
+}
+/* キャンバスの操作：1本指=移動／2本指=拡大・縮小・回転（通常版と同じ動き） */
+function bindStage() {
+  var box = $("#case"), sh = sheet(), m = findModel(sh.model), z = stageSize(m), fr = oL(z.W, z.H);
+  var dist = function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y); };
+  var ang = function (a, b) { return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
+  var mid = function (a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  var byId = function (id) { var r = null; sh.layers.forEach(function (L) { if (L.id === id) r = L; }); return r; };
+  var select = function (id) { if (sh.sel !== id) { sh.sel = id; updateCtl(); } };
+  PT.clear(); GEST = null;
+  paint();
+  box.onpointerdown = function (e) {
+    try { box.setPointerCapture(e.pointerId); } catch (x) {}
+    PT.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (PT.size === 1) {
+      var r = box.getBoundingClientRect();
+      var id = Zg(sh.layers, e.clientX - r.left, e.clientY - r.top, fr);
+      if (id) {
+        var L = byId(id);
+        select(id); box.classList.add("grab");
+        GEST = { mode: "drag", id: id, sx: e.clientX, sy: e.clientY, fx: L.fx, fy: L.fy };
+      } else { select(null); GEST = null; }
+      paint();
+    } else if (PT.size === 2) {
+      var tid = sh.sel || (sh.layers.length ? sh.layers[sh.layers.length - 1].id : null);
+      if (tid) {
+        var T = byId(tid), p = Array.from(PT.values()), c = mid(p[0], p[1]);
+        select(tid); box.classList.add("grab");
+        GEST = { mode: "pinch", id: tid, d0: dist(p[0], p[1]), a0: ang(p[0], p[1]), mx: c.x, my: c.y, rel0: T.relScale, rot0: T.rot, fx: T.fx, fy: T.fy };
+        paint();
       }
     }
   };
-  box.onpointermove=function(ev){
-    if(!PT.has(ev.pointerId)) return;
-    PT.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-    if(!GEST) return;
-    if(GEST.mode==="drag"){
-      GEST.L.fx=clamp(GEST.fx+(ev.clientX-GEST.sx)/fr.w,-0.5,0.5);
-      GEST.L.fy=clamp(GEST.fy+(ev.clientY-GEST.sy)/fr.h,-0.5,0.5);
+  box.onpointermove = function (e) {
+    if (!PT.has(e.pointerId)) return;
+    PT.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    var g = GEST; if (!g) return;
+    var L = byId(g.id); if (!L) return;
+    if (g.mode === "drag") {
+      L.fx = clamp(g.fx + (e.clientX - g.sx) / fr.w, -0.5, 0.5);
+      L.fy = clamp(g.fy + (e.clientY - g.sy) / fr.h, -0.5, 0.5);
       paint();
-    } else if(GEST.mode==="pinch"){
-      var p=[].slice.call(PT.values()); if(p.length<2) return;
-      var c=mid(p[0],p[1]);
-      GEST.L.relScale=clamp(GEST.rel0*(dist(p[0],p[1])/GEST.d0), MIN_SCALE, MAX_SCALE);
-      var rr=GEST.rot0+(angle(p[0],p[1])-GEST.a0);
-      GEST.L.rot=((rr%360)+360)%360;
-      GEST.L.fx=clamp(GEST.fx+(c.x-GEST.mx)/fr.w,-0.5,0.5);
-      GEST.L.fy=clamp(GEST.fy+(c.y-GEST.my)/fr.h,-0.5,0.5);
+    } else if (g.mode === "pinch") {
+      var p = Array.from(PT.values()); if (p.length < 2) return;
+      var c = mid(p[0], p[1]);
+      L.relScale = clamp(g.rel0 * (dist(p[0], p[1]) / g.d0), MIN_SCALE, MAX_SCALE);
+      var rr = g.rot0 + (ang(p[0], p[1]) - g.a0);
+      L.rot = (rr % 360 + 360) % 360;
+      L.fx = clamp(g.fx + (c.x - g.mx) / fr.w, -0.5, 0.5);
+      L.fy = clamp(g.fy + (c.y - g.my) / fr.h, -0.5, 0.5);
       syncRange(); paint();
     }
   };
-  var up=function(ev){
-    PT.delete(ev.pointerId);
-    if(PT.size===0){ GEST=null; }
-    else if(PT.size===1 && GEST){
-      var p=[].slice.call(PT.values())[0], L=GEST.L;
-      if(L) GEST={mode:"drag", L:L, sx:p.x, sy:p.y, fx:L.fx, fy:L.fy};
+  var up = function (e) {
+    PT.delete(e.pointerId);
+    if (PT.size === 0) { GEST = null; box.classList.remove("grab"); }
+    else if (PT.size === 1 && GEST) {
+      var p = Array.from(PT.values())[0], L = byId(GEST.id);
+      if (L) GEST = { mode: "drag", id: L.id, sx: p.x, sy: p.y, fx: L.fx, fy: L.fy };
     }
   };
-  box.onpointerup=up; box.onpointercancel=up;
+  box.onpointerup = up; box.onpointercancel = up;
 }
-function paint(){
-  var cv=document.getElementById("pv"); if(!cv) return;
-  var d=S.edit, m=findModel(d.deviceTag)||allModels()[0];
-  var ctx=cv.getContext("2d");
-  ctx.setTransform(cv._dpr,0,0,cv._dpr,0,0);
-  ctx.clearRect(0,0,STG.W,STG.H);
-  renderCase(ctx,{ layers:d.layers, bg:d.bg, W:STG.W, H:STG.H, radius:STG.W*0.11,
-    island:m.island, cam:m.cam, withCam:true, selectedId:d.sel });
-}
-
-/* ---------- STEP4 ---------- */
-function stepShip(){
-  var s=S.ship;
-  $view.innerHTML='<h2><span class="num">4</span>お届け先</h2>'
-    + '<p class="lead">完成したケースとシートをお送りする先を教えてください。</p>'
-    + '<label class="f">お届け先のお名前</label><input type="text" id="sn" value="'+esc(s.name)+'">'
-    + '<label class="f">郵便番号</label><input type="text" id="sz" value="'+esc(s.zip)+'" placeholder="750-0000">'
-    + '<label class="f">ご住所 <span>（建物名・部屋番号まで）</span></label><textarea id="sa">'+esc(s.addr)+'</textarea>'
-    + '<label class="f">ご連絡方法</label><select id="sm">'
-    + ['LINE','電話','メール'].map(function(x){ return '<option '+(s.method===x?"selected":"")+'>'+x+'</option>'; }).join('')
-    + '</select>'
-    + '<label class="f">ご連絡先 <span>（ID・番号・アドレス）</span></label><input type="text" id="sc2" value="'+esc(s.contact)+'">'
-    + '<label class="f">ご要望 <span>（任意）</span></label><textarea id="sq">'+esc(s.notes)+'</textarea>';
-  var bind=function(id,k){ document.getElementById(id).oninput=function(e){ s[k]=e.target.value; navUpdate(); }; };
-  bind("sn","name"); bind("sz","zip"); bind("sa","addr"); bind("sc2","contact"); bind("sq","notes");
-  document.getElementById("sm").onchange=function(e){ s.method=e.target.value; };
-  nav("戻る","次へ",function(){ S.step=4; render(); }, canNext4(), function(){ S.step=2; render(); });
-}
-function canNext4(){ var s=S.ship; return !!(s.name.trim()&&s.addr.trim()&&s.contact.trim()); }
-
-/* ---------- STEP5 ---------- */
-function stepConfirm(){
-  var h='<h2><span class="num">5</span>内容の確認</h2>'
-    + (S.error?'<div class="err">'+esc(S.error)+'</div>':'')
-    + '<div class="card"><table class="sum">'
-    + row("お名前",esc(S.backer.name)) + row("ご支援メール",esc(S.backer.email))
-    + row("リターン",esc(S.reward.label))
-    + row(sheetsOnly()?"お持ちのケース":"ケース本体",S.cases.map(function(c){ var m=findModel(c.tag); return esc(m?m.name:"?")+(sheetsOnly()?"":" × "+c.qty+"コ"); }).join("<br>"))
-    + row("シート合計",totalSheets()+"枚（デザイン"+S.designs.length+"種類）")
-    + row("お届け先",esc(S.ship.name)+"<br>〒"+esc(S.ship.zip)+"<br>"+esc(S.ship.addr))
-    + row("ご連絡先",esc(S.ship.method)+"／"+esc(S.ship.contact))
-    + row("ご要望",esc(S.ship.notes)||"なし")
-    + '</table></div><h2 style="font-size:15px">仕上がりイメージ</h2><div class="dlist">';
-  S.designs.forEach(function(d,i){
-    var m=findModel(d.deviceTag);
-    h+='<div class="card"><canvas id="cf'+i+'"></canvas><div class="info"><b>デザイン'+(i+1)+'（'+d.qty+'枚）</b>'
-      + '<span>'+esc(m?m.name:"?")+'／写真'+d.layers.length+'枚／背景 '+esc(bgName(d.bg))+'</span></div></div>';
-  });
-  h+='</div>';
-  h += S.sending ? '<div class="load" style="margin:14px 0"><div class="spin"></div>送信中です。そのままお待ちください…</div>'
-                 : '<div class="hint-box">送信後、内容を確認のうえスタッフよりご連絡いたします。発送は2026年11月を予定しています。</div>';
-  $view.innerHTML=h;
-  S.designs.forEach(function(d,i){ drawThumb(document.getElementById("cf"+i), d, 100); });
-  nav("戻る",(S.sending?"送信中…":"この内容で入稿する"),submit,!S.sending,function(){ S.step=3; render(); });
-}
-function row(k,v){ return '<tr><td>'+esc(k)+'</td><td>'+(v||"")+'</td></tr>'; }
-
-function renderDone(){
-  $steps.innerHTML=""; $sname.textContent="";
-  $view.innerHTML='<div class="ok-box"><div class="big">🎉</div><h2>入稿が完了しました</h2>'
-    + '<p class="lead">受付番号：<b>'+esc(S.orderNo)+'</b></p>'
-    + '<p class="lead">ご支援ありがとうございます。内容を確認のうえ、スタッフより折り返しご連絡いたします。この画面は閉じていただいて大丈夫です。</p>'
-    + (S.imgFailed
-        ? '<div class="err" style="text-align:left">お写真の送信だけがうまくいきませんでした。お手数ですが、<b>受付番号を件名に入れて mihara@kihoukai.or.jp へお写真をメールで送って</b>いただけますか。ご注文内容は受け付けております。</div>'
-        : '')
-    + '<div class="hint-box" style="text-align:left">発送は2026年11月を予定しています。ご不明な点は mihara@kihoukai.or.jp までお問い合わせください。</div></div>';
-  $nav.innerHTML="";
+function paint() {
+  var cv = $("#pv"); if (!cv) return;
+  var sh = sheet(), m = findModel(sh.model), z = stageSize(m);
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var w = Math.round(z.W * dpr), h = Math.round(z.H * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, z.W, z.H);
+  dL(ctx, { layers: sh.layers, bg: sh.bg, W: z.W, H: z.H, radius: z.W * 0.11, island: m.island, cam: m.cam, withCam: true, selectedId: sh.sel });
+  var low = lpLow(sh.layers, oL(z.W, z.H)), q = $("#qw");
+  var html = low.length ? '<p class="lp-qwarn">⚠ 写真' + low.join("・") + "は小さめ（または拡大しすぎ）のため、仕上がりが粗くなることがあります。大きいサイズの写真がおすすめです。</p>" : "";
+  if (q && q.innerHTML !== html) q.innerHTML = html;
 }
 
-/* ---------- ナビ ---------- */
-var NAV={};
-function nav(back,next,onNext,ok,onBack){
-  NAV={onNext:onNext,onBack:onBack};
-  var h="";
-  if(back) h+='<button class="btn ghost back" id="nb">'+esc(back)+'</button>';
-  h+='<button class="btn" id="nn" '+(ok?"":"disabled")+'>'+esc(next)+'</button>';
-  $nav.innerHTML=h;
-  if(back) document.getElementById("nb").onclick=function(){ NAV.onBack&&NAV.onBack(); };
-  document.getElementById("nn").onclick=function(){ NAV.onNext&&NAV.onNext(); };
-}
-function navUpdate(){
-  var b=document.getElementById("nn"); if(!b) return;
-  b.disabled = !(S.step===0?canNext1():(S.step===3?canNext4():true));
-}
-
-/* ---------- 送信 ---------- */
-function makeNo(){
-  var d=new Date(), p=function(n){ return (n<10?"0":"")+n; };
-  return "CF"+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+Math.floor(1000+Math.random()*9000);
-}
-function composeDataURL(d){
-  var m=findModel(d.deviceTag), H=OUT_LONG, W=Math.round(H*m.ratio);
-  var c=document.createElement("canvas"); c.width=W; c.height=H;
-  var ctx=c.getContext("2d"); ctx.fillStyle="#FFFDF8"; ctx.fillRect(0,0,W,H);
-  renderCase(ctx,{layers:d.layers,bg:d.bg,W:W,H:H,radius:W*0.11,island:m.island,cam:m.cam,withCam:true,selectedId:null});
-  return c.toDataURL("image/jpeg",0.92);
-}
-/* アップロード前に縮小（通常版と同じ。原寸のままだと通信が重く失敗する） */
-function shrink(dataUrl, maxSide, quality){
-  return new Promise(function(res){
-    var im = new Image();
-    im.onload = function(){
-      try{
-        var f = Math.min(1, maxSide/Math.max(im.width, im.height));
-        var w = Math.round(im.width*f), h = Math.round(im.height*f);
-        var c = document.createElement("canvas"); c.width=w; c.height=h;
-        c.getContext("2d").drawImage(im,0,0,w,h);
-        res(c.toDataURL("image/jpeg", quality));
-      }catch(e){ res(dataUrl); }
+/* 写真の追加（複数同時OK。1枚目は枠いっぱい、2枚目以降は少しずらして置く＝通常版と同じ） */
+function addFiles(files) {
+  var sh = sheet(); if (!sh) return;
+  var wasEmpty = !sh.layers.length;
+  var list = [].slice.call(files || []).filter(function (f) { return f && (!f.type || f.type.indexOf("image/") === 0); });
+  var room = MAX_PHOTOS - sh.layers.length, use = list.slice(0, room);
+  S.err = "";
+  if (!use.length) {
+    if (list.length === 0 && files && files.length) S.err = "画像ファイルを選んでください。";
+    else if (room <= 0) S.err = "写真は最大" + MAX_PHOTOS + "枚までです。";
+    if (wasEmpty) redrawArea(); else updateCtl();
+    return;
+  }
+  if (list.length > room) S.err = "写真は最大" + MAX_PHOTOS + "枚まで。" + room + "枚を追加しました。";
+  S.loading = true;
+  if (wasEmpty) { var b = $("#drop b"); if (b) b.textContent = "読み込み中…"; }
+  var m = findModel(sh.model), z = stageSize(m), fr = oL(z.W, z.H);
+  var left = use.length, added = [];
+  var done = function () {
+    left -= 1; if (left !== 0) return;
+    S.loading = false;
+    if (sheet() !== sh) { added.forEach(function (L) { sh.layers.push(L); }); return; }   // 読み込み中にシートを替えた場合
+    added.forEach(function (L) { sh.layers.push(L); });
+    if (added.length) sh.sel = added[added.length - 1].id;
+    if (wasEmpty) redrawArea(); else { updateCtl(); paint(); }
+  };
+  var place = function (img, src) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var first = sh.layers.length + added.length === 0, rel = 1;
+    if (first) rel = clamp(Math.max(fr.w / iw, fr.h / ih) / Math.min(fr.w / iw, fr.h / ih), MIN_SCALE, MAX_SCALE);
+    var n = sh.layers.length + added.length, off = first ? 0 : clamp(0.07 * n, 0, 0.26);
+    added.push({ id: uid(), src: src, img: img, iw: iw, ih: ih, fx: off, fy: off, relScale: rel, rot: 0 });
+    done();
+  };
+  use.forEach(function (f) {
+    var rd = new FileReader();
+    rd.onload = function (ev) {
+      var src = ev.target.result, im = new Image();
+      im.onload = function () {
+        var iw = im.naturalWidth, ih = im.naturalHeight, long = Math.max(iw, ih);
+        if (long <= LOAD_MAX) { place(im, src); return; }
+        try {                                    // 大きすぎる写真は長辺2000pxに縮めて持つ
+          var k = LOAD_MAX / long, c = document.createElement("canvas");
+          c.width = Math.round(iw * k); c.height = Math.round(ih * k);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          var small = c.toDataURL(/^data:image\/png/i.test(src) ? "image/png" : "image/jpeg", 0.9), im2 = new Image();
+          im2.onload = function () { place(im2, small); };
+          im2.onerror = function () { place(im, src); };
+          im2.src = small;
+        } catch (e) { place(im, src); }
+      };
+      im.onerror = function () { S.err = "読み込めない写真がありました（JPEG/PNGでお試しください）。"; done(); };
+      im.src = src;
     };
-    im.onerror = function(){ res(dataUrl); };
+    rd.onerror = function () { S.err = "ファイルを読み込めませんでした。"; done(); };
+    rd.readAsDataURL(f);
+  });
+}
+window.addEventListener("paste", function (ev) {
+  if (!S || S.step !== 3) return;
+  var fs = [], items = (ev.clipboardData && ev.clipboardData.items) || [];
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].type && items[i].type.indexOf("image/") === 0) { var f = items[i].getAsFile(); if (f) fs.push(f); }
+  }
+  if (fs.length) addFiles(fs);
+});
+
+/* ---------- お届け先 ---------- */
+function bindShip() {
+  var f = S.form;
+  var upd = function () { var n = $("#next"); if (n) n.disabled = !nextState().ok; };
+  var tie = function (id, key) { var el = $(id); if (el) el.addEventListener("input", function () { f[key] = el.value; upd(); }); };
+  tie("#f_name", "name"); tie("#f_mail", "mail"); tie("#f_contact", "contact"); tie("#f_address", "address"); tie("#f_notes", "notes");
+  $("#f_method").addEventListener("change", function () {
+    f.method = this.value;
+    if (f.method === "メール" && !f.contact.trim() && f.mail.trim()) { f.contact = f.mail.trim(); $("#f_contact").value = f.contact; }
+    upd();
+  });
+  $("#f_zip").addEventListener("input", function () {
+    f.zip = this.value;
+    lpZip(f.zip, function (addr) {
+      if (f.address && f.address !== f.auto) return;        // 手で直した住所は上書きしない
+      f.address = addr; f.auto = addr;
+      var ta = $("#f_address"); if (ta) ta.value = addr;
+      upd();
+    });
+  });
+  $("#f_save").addEventListener("change", function () { f.save = this.checked; });
+}
+
+/* ---------- 確認・送信 ---------- */
+function makeNo() {
+  var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+  return "CF" + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + "-" + String(Math.floor(Math.random() * 9000) + 1000);
+}
+/* 仕上がりイメージ（下に「LOCO-P／製作用タグ／受付番号」の帯つき＝通常版と同じ体裁） */
+function compose(sh, label) {
+  var m = findModel(sh.model), H = OUT_H, W = Math.round(H * m.ratio), k = 96, R = W * 0.11;
+  var c = document.createElement("canvas"); c.width = W; c.height = H + k;
+  var x = c.getContext("2d");
+  x.fillStyle = "#FFFDF8"; x.fillRect(0, 0, W, H + k);
+  dL(x, { layers: sh.layers, bg: sh.bg, W: W, H: H, radius: R, island: m.island, cam: m.cam, withCam: true, selectedId: null });
+  x.lineWidth = 4; x.strokeStyle = "rgba(0,0,0,0.10)"; Ku(x, 2, 2, W - 4, H - 4, R); x.stroke();
+  lpStrip(x, m.tag + "  ／  " + label, W, H + k / 2);
+  return c.toDataURL("image/png");
+}
+function prepareConfirm() {
+  if (!S.orderNo) S.orderNo = makeNo();
+  var multi = S.sheets.length > 1;
+  S.finals = S.sheets.map(function (sh, i) { return compose(sh, S.orderNo + (multi ? "-" + (i + 1) : "")); });
+  S.warn = "";
+}
+function bindSend() {
+  var send = $("#send"), share = $("#share");
+  if (send) send.onclick = submit;
+  if (share) share.onclick = function () { lpShare(S.finals, S.orderNo); };
+}
+function refreshSend() { var b = $("#sendbox"); if (b) { b.innerHTML = sendBox(); bindSend(); } }
+
+/* 送る前に縮める → 失敗したら小さくして再送（最大3回） */
+function shrink(dataUrl, maxSide, quality) {
+  return new Promise(function (res) {
+    var im = new Image();
+    im.onload = function () {
+      try {
+        var k = Math.min(1, maxSide / Math.max(im.width, im.height));
+        var c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", quality));
+      } catch (e) { res(dataUrl); }
+    };
+    im.onerror = function () { res(dataUrl); };
     im.src = dataUrl;
   });
 }
-function postImg(dataUrl, name){
-  var fd=new FormData();
+function post(dataUrl, name) {
+  var fd = new FormData();
   fd.append("image", dataUrl.split(",")[1]); fd.append("name", name);
-  return fetch("https://api.imgbb.com/1/upload?key="+IMGBB_KEY,{method:"POST",body:fd})
-    .then(function(r){ if(!r.ok) throw new Error("http-"+r.status); return r.json(); })
-    .then(function(j){ if(!j||!j.success) throw new Error("api-fail"); return j.data.url; });
+  return fetch("https://api.imgbb.com/1/upload?key=" + IMGBB_KEY, { method: "POST", body: fd })
+    .then(function (r) { if (!r.ok) throw new Error("http-" + r.status); return r.json(); })
+    .then(function (j) { if (!j || !j.success) throw new Error("api-fail"); return j.data.url; });
 }
-/* 縮小 → 失敗したら段階的にさらに小さくして再挑戦（最大3回） */
-function upload(dataUrl,name){
-  var steps=[[1200,0.78],[900,0.7],[640,0.62]];
-  var attempt=function(i){
-    return shrink(dataUrl, steps[i][0], steps[i][1]).then(function(small){
-      return postImg(small, name);
-    }).catch(function(err){
-      if(i < steps.length-1){
-        return new Promise(function(r){ setTimeout(r, 700*(i+1)); }).then(function(){ return attempt(i+1); });
-      }
-      throw err;
+function upload(dataUrl, name) {
+  var steps = [[LP_UP, 0.78], [1200, 0.78], [900, 0.7]];
+  var attempt = function (i) {
+    return shrink(dataUrl, steps[i][0], steps[i][1]).then(function (small) { return post(small, name); }).catch(function (err) {
+      if (i >= steps.length - 1) throw err;
+      return new Promise(function (r) { setTimeout(r, 700 * (i + 1)); }).then(function () { return attempt(i + 1); });
     });
   };
   return attempt(0);
 }
-function submit(){
-  if(S.sending) return;
-  S.sending=true; S.error=""; render();
-  var no=makeNo(); S.orderNo=no;
-  var links=[], failed=false, seq=Promise.resolve();
-  S.designs.forEach(function(d,i){
-    seq=seq.then(function(){
-      return upload(composeDataURL(d), no+"-d"+(i+1)+"-image")
-        .then(function(u){ links.push("デザイン"+(i+1)+" 仕上がり："+u); })
-        .then(function(){
-          var ch=Promise.resolve();
-          d.layers.forEach(function(L,j){
-            ch=ch.then(function(){
-              return upload(L.src, no+"-d"+(i+1)+"-orig"+(j+1))
-                .then(function(u2){ links.push("デザイン"+(i+1)+" 元写真"+(j+1)+"："+u2); });
-            });
-          });
-          return ch;
-        })
-        .catch(function(){ failed=true; });
-    });
+function mailBody(links, failed) {
+  var f = S.form, so = sheetsOnly(), L = [];
+  L.push("【LOCO-P クラファン返礼 入稿】");
+  L.push("受付番号：" + S.orderNo);
+  L.push("■リターン：" + rewardLabel());
+  L.push((so ? "■お持ちのケース（シートのみ）：" : "■ケース本体：") + S.models.map(function (m) {
+    var x = findModel(m.name); return m.name + "（" + (x ? x.tag : "") + "）" + (so ? "" : "× " + m.qty + "コ");
+  }).join(" ／ "));
+  L.push("■シート：" + S.sheets.length + "枚");
+  S.sheets.forEach(function (sh, i) {
+    var x = findModel(sh.model);
+    L.push("　・シート" + (i + 1) + "： " + x.name + "（" + x.tag + "）／写真" + sh.layers.length + "枚／背景色 " + bgName(sh.bg) + "（" + sh.bg + "）");
   });
-  seq.then(function(){
-    var L=[];
-    L.push("【LOCO-P クラファン返礼 入稿】");
-    L.push("受付番号："+no);
-    L.push("■支援者名："+S.backer.name);
-    L.push("■ご支援メール："+S.backer.email);
-    L.push("■リターン："+S.reward.label);
-    L.push((sheetsOnly()?"■お持ちのケース（シートのみ）：":"■ケース本体：")+S.cases.map(function(c){ var m=findModel(c.tag); return (m?m.name:"?")+"（"+(m?m.tag:"")+"）"+(sheetsOnly()?"":"× "+c.qty+"コ"); }).join(" ／ "));
-    L.push("■シート合計："+totalSheets()+"枚（デザイン"+S.designs.length+"種類）");
-    S.designs.forEach(function(d,i){
-      var m=findModel(d.deviceTag);
-      L.push("　・デザイン"+(i+1)+"： "+(m?m.name:"?")+"（"+(m?m.tag:"")+"）／"+d.qty+"枚／写真"+d.layers.length+"枚／背景色 "+bgName(d.bg)+"（"+d.bg+"）");
+  L.push("■お名前：" + f.name);
+  L.push("■ご支援メール：" + f.mail);
+  L.push("■ご連絡先：" + f.method + "／" + f.contact);
+  L.push("■お届け先：" + (f.zip ? "〒" + f.zip + " " : "") + f.address);
+  L.push("■ご要望：" + (f.notes || "なし"));
+  L.push("（" + SHOP.name + "）");
+  L.push("");
+  if (links.length) {
+    L.push("―――― 画像リンク（タップで開けます） ――――");
+    links.forEach(function (x) { L.push(x); });
+    if (failed) L.push("※ 一部の画像を送信できませんでした。上記に載っていない画像は、お客さまへ再送をご依頼ください。");
+  } else {
+    L.push("※ 画像の自動送信に失敗しました。お客さまに画像を再送いただくか、直接お問い合わせください。");
+  }
+  return L.join("\n");
+}
+function submit() {
+  if (S.sending || S.sent) return;
+  S.sending = true; S.warn = ""; refreshSend();
+  var no = S.orderNo, multi = S.sheets.length > 1, links = [], failed = false, chain = Promise.resolve();
+  var one = function (data, name, label) {
+    chain = chain.then(function () {
+      return upload(data, name).then(function (u) { links.push(label + "：" + u); }).catch(function () { failed = true; });
     });
-    L.push("■お届け先："+S.ship.name+"／〒"+S.ship.zip+"／"+S.ship.addr);
-    L.push("■ご連絡先："+S.ship.method+"／"+S.ship.contact);
-    L.push("■ご要望："+(S.ship.notes||"なし"));
-    L.push("（"+SHOP_NAME+"）");
-    L.push("");
-    if(links.length){
-      L.push("―――― 画像リンク（タップで開けます） ――――");
-      links.forEach(function(x){ L.push(x); });
-      if(failed) L.push("※ 一部の画像を送信できませんでした。上記に載っていない画像はお客さまへ再送をご依頼ください。");
-    } else {
-      L.push("※ 画像の自動送信に失敗しました。お客さまに画像を再送いただくか、直接お問い合わせください。");
-    }
-    return fetch("https://api.web3forms.com/submit",{
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({ access_key:W3F_KEY, subject:"LOCO-P クラファン返礼 入稿 "+no,
-        from_name:"LOCO-P リターン入稿フォーム", message:L.join("\n") })
+  };
+  S.sheets.forEach(function (sh, i) {
+    var pre = multi ? "シート" + (i + 1) + " " : "";
+    one(S.finals[i], no + "_s" + (i + 1) + "_image", pre + "仕上がりイメージ");
+    sh.layers.forEach(function (L, j) { one(L.src, no + "_s" + (i + 1) + "_orig" + (j + 1), pre + "元の写真" + (j + 1)); });
+  });
+  chain.then(function () {
+    return fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ access_key: W3F_KEY, subject: "LOCO-P クラファン返礼 入稿 " + no, from_name: "LOCO-P リターン入稿フォーム", message: mailBody(links, failed) })
     });
-  }).then(function(r){
-    if(!r||!r.ok) throw new Error("send");
-    S.sending=false; S.sent=true; S.imgFailed=(failed||!links.length); render();
-  }).catch(function(){
-    S.sending=false;
-    S.error="送信に失敗しました。通信環境をご確認のうえ、もう一度お試しください。繰り返す場合は mihara@kihoukai.or.jp までご連絡ください。";
-    render();
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.success) throw new Error("web3forms");
+    lpSave(S.form);
+    S.sent = true; S.sending = false;
+    if (failed || !links.length) S.warn = "入稿内容は届きました。ただし一部の画像を送信できませんでした。お手数ですが、受付番号（" + no + "）を添えて " + SHOP.email + " へお写真をお送りください。";
+    refreshSend();
+  }).catch(function () {
+    S.sending = false; S.warn = "送信に失敗しました。電波の良い場所で、もう一度お試しください。";
+    refreshSend();
   });
 }
 
-/* 貼り付けでも写真を追加できる（通常版と同じ） */
-window.addEventListener("paste",function(ev){
-  if(!S.edit) return;
-  var fs=[], items=(ev.clipboardData&&ev.clipboardData.items)||[];
-  for(var i=0;i<items.length;i++){
-    if(items[i].type && items[i].type.indexOf("image/")===0){
-      var f=items[i].getAsFile(); if(f) fs.push(f);
-    }
-  }
-  if(fs.length) addFiles(fs);
-});
-
-render();
+/* ============ 起動 ============ */
+S = fresh();
+render(true);
+})();
 </script>
 </body>
 </html>
