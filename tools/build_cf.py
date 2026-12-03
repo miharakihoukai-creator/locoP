@@ -43,7 +43,7 @@ assert "window.LOCOP_DEVICES" in registry
 # 2) 共通ヘルパー：2 つめの <script> の先頭〜バンドル本体の手前
 helpers = between(d, "</script>\n<script>\nfunction bgName(", "(()=>{var kL=Object.create;", "共通ヘルパー", include_start=True)
 helpers = helpers[len("</script>\n<script>\n"):]
-for name in ("function bgName(", "function lpInit(", "function lpSave(", "function lpZip(", "function lpLow(", "function lpShare(", "function lpStrip("):
+for name in ("function bgName(", "function lpInit(", "function lpSave(", "function lpZip(", "function lpLow(", "function lpShare(", "function lpStrip(", "function lpSendImages(", "function lpMail(", "function lpLoad(", "function lpPlace(", "function lpSync(", "function lpTap("):
     assert name in helpers, f"共通ヘルパーに {name} がない"
 
 # 3) スタイル：バンドル内のテンプレート文字列 Qg

@@ -39,7 +39,6 @@ var MAX_PHOTOS = 5;      // 1枚のシートに置ける写真の数
 var STAGE_H = 360;       // 編集画面のケースの高さ(px)
 var OUT_H = 1300;        // 仕上がりイメージの高さ(px)
 var MIN_SCALE = 0.15, MAX_SCALE = 4;
-var LOAD_MAX = 2000;     // 読み込み時にこの長辺まで縮小（シートが複数あるためメモリ対策）
 var STEPS = ["返礼品", "機種", "写真", "お届け先", "入稿"];   // 4文字以上は2行に折れるので短く
 var DEVICES = window.LOCOP_DEVICES || [];
 
@@ -83,7 +82,7 @@ var $root = document.getElementById("root");
 var S;
 function fresh() {
   return {
-    step: 1, reward: null, tab: DEVICES.length ? DEVICES[0].id : "", models: [], modelKey: "", sheets: [], cur: 0,
+    step: 1, reward: null, tab: DEVICES.length ? DEVICES[0].id : "", models: [], sheets: [], spare: [], cur: 0,
     form: lpInit({ name: "", mail: "", method: "LINE", contact: "", zip: "", address: "", notes: "" }),
     orderNo: "", finals: [], sending: false, sent: false, warn: "", err: "", loading: false
   };
@@ -102,17 +101,35 @@ function distribute() {
   var total = S.reward.cases, base = Math.floor(total / n), extra = total % n;
   S.models.forEach(function (m, i) { m.qty = base + (i < extra ? 1 : 0); });
 }
-/* リターンの枚数ぶんのシートを用意し、機種を割り当てる（写真は残す）。
-   機種を選び直したときは、割り当てを最初からやり直す（機種A→シート1、機種B→シート2…） */
+/* リターンの枚数ぶんのシートを用意し、機種を割り当てる。
+   ・いま選ばれている機種のシートは、そのまま（作ったデザインの機種を勝手に入れ替えない）
+   ・外された機種のシート／新しいシートだけ、シートのいちばん少ない機種に割り当てる
+   ・シートが1枚もない機種があれば、まだ写真のないシートを回す
+   ・リターンを替えて余ったシートは捨てずに取っておき、枚数が戻ったら元に戻す */
 function ensureSheets() {
-  var n = S.reward.sheets, names = S.models.map(function (m) { return m.name; }), pool = [];
-  S.models.forEach(function (m) { for (var i = 0; i < Math.max(1, m.qty); i++) pool.push(m.name); });
-  var key = S.reward.id + "|" + names.join("|"), redo = key !== S.modelKey;
-  S.modelKey = key;
-  while (S.sheets.length < n) S.sheets.push({ model: null, layers: [], bg: "#FFFFFF", sel: null });
-  S.sheets.length = n;
-  S.sheets.forEach(function (sh, i) { if (redo || names.indexOf(sh.model) < 0) sh.model = pool[i % pool.length]; });
+  var n = S.reward.sheets, names = S.models.map(function (m) { return m.name; });
+  while (S.sheets.length > n) S.spare.unshift(S.sheets.pop());
+  while (S.sheets.length < n) S.sheets.push(S.spare.shift() || { model: null, layers: [], bg: "#FFFFFF", sel: null });
+  var count = function (name) { return S.sheets.filter(function (sh) { return sh.model === name; }).length; };
+  var least = function () {
+    var best = names[0];
+    names.forEach(function (x) { if (count(x) < count(best)) best = x; });
+    return best;
+  };
+  S.sheets.forEach(function (sh) { if (names.indexOf(sh.model) < 0) setSheetModel(sh, least()); });
+  names.forEach(function (name) {
+    if (count(name) > 0) return;
+    var free = null;
+    S.sheets.forEach(function (sh) { if (!free && !sh.layers.length && count(sh.model) > 1) free = sh; });
+    if (free) setSheetModel(free, name);
+  });
   if (S.cur >= n) S.cur = 0;
+}
+/* シートの機種を替える。写真があれば、枠いっぱいの写真が枠いっぱいのままになるよう倍率を直す */
+function setSheetModel(sh, name) {
+  var a = sh.model ? findModel(sh.model) : null, b = findModel(name);
+  if (a && b && a.ratio !== b.ratio && sh.layers.length) sh.layers = lpRefit(sh.layers, a.ratio, b.ratio);
+  sh.model = name;
 }
 /* えらんだ機種のうち、シートが1枚も割り当てられていないもの */
 function unusedModels() {
@@ -127,6 +144,7 @@ function render(animate) {
     '<main class="lp-main"><section class="lp-sec"' + (animate ? "" : ' style="animation:none"') + ">" + body() + "</section></main>" +
     foot() + "</div>";
   bind();
+  sync();
   if (animate) window.scrollTo(0, 0);
 }
 function head() {
@@ -141,12 +159,12 @@ function body() {
 }
 function foot() {
   var back = '<span></span>', next;
-  if (S.step > 1) back = '<button class="lp-back" id="back">' + icon("left", 18) + "戻る</button>";
+  if (S.step > 1 && !S.sent && !S.sending) back = '<button class="lp-back" id="back">' + icon("left", 18) + "戻る</button>";
   if (S.step < 5) {
     var st = nextState();
     next = '<button class="lp-next" id="next"' + (st.ok ? "" : " disabled") + ">" + esc(st.label) + icon("right", 18) + "</button>";
   } else {
-    next = '<button class="lp-next" id="restart">' + icon("rotate", 16) + "最初から</button>";
+    next = '<button class="lp-next" id="restart"' + (S.sending ? " disabled" : "") + ">" + icon("rotate", 16) + "最初から</button>";
   }
   return '<footer class="lp-foot">' + back + next + "</footer>";
 }
@@ -157,10 +175,16 @@ function nextState() {
   if (S.step === 3) {
     var rest = -1;
     S.sheets.forEach(function (sh, i) { if (rest < 0 && !sh.layers.length && i !== S.cur) rest = i; });
-    return { ok: filled(S.cur), label: rest >= 0 ? "次のシートへ" : "次へ", rest: rest };
+    return { ok: filled(S.cur) && !S.loading, label: rest >= 0 ? "次のシートへ" : "次へ", rest: rest };
   }
   var f = S.form;
-  return { ok: !!(f.name.trim() && /.+@.+\..+/.test(f.mail.trim()) && f.contact.trim() && f.address.trim()), label: "内容を確認する" };
+  return { ok: !!(f.name.trim() && validMail(f.mail) && f.contact.trim() && f.address.trim()), label: "内容を確認する" };
+}
+/* メールアドレスの形になっているか（半角英数字と記号のみ） */
+function validMail(v) { return /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$/.test(String(v || "").trim()); }
+/* 全角の英数字・記号（＠など）を半角にそろえる */
+function toHalf(v) {
+  return String(v || "").replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/　/g, " ").trim();
 }
 function refreshFoot() {
   var el = $(".lp-foot"); if (!el) return;
@@ -206,7 +230,7 @@ function bodyModel() {
   if (max > 1 && S.models.length) {
     h += '<p class="lp-picked">えらんだ機種：<b>' + S.models.map(function (m) { return esc(m.name) + (so ? "" : " × " + m.qty + "コ"); }).join("　／　") + "</b></p>";
   }
-  h += '<details class="lp-help"><summary>機種がわからないときは</summary><div><b>iPhone</b>：「設定」→「一般」→「情報」→「機種名」<br><b>Android</b>：「設定」→「デバイス情報（端末情報）」→「モデル」<br>※ すでにケースをお持ちの方は、そのケースと同じ機種をえらんでください。</div></details>';
+  h += '<details class="lp-help"' + (S.helpOpen ? " open" : "") + '><summary>機種がわからないときは</summary><div><b>iPhone</b>：「設定」→「一般」→「情報」→「機種名」<br><b>Android</b>：「設定」→「デバイス情報（端末情報）」→「モデル」<br>※ すでにケースをお持ちの方は、そのケースと同じ機種をえらんでください。</div></details>';
   return h + '<p class="lp-note">対応機種は順次追加しています。お探しの機種がない場合は、メール（' + esc(SHOP.email) + "）でご相談ください。</p>";
 }
 
@@ -244,7 +268,12 @@ function photoArea() {
     '<div class="lp-stage"><div class="lp-case" id="case" style="width:' + z.W + "px;height:" + z.H + "px;border-radius:" + r + 'px">' +
     '<canvas class="lp-canvas" id="pv" style="width:' + z.W + "px;height:" + z.H + "px;border-radius:" + r + 'px"></canvas></div></div>' +
     '<p class="lp-camnote">カメラ部分はクリア（印刷なし）。それ以外の枠の中に画像が入ります。</p>' +
-    '<div id="qw"></div><div id="ctl">' + ctlHTML() + "</div>";
+    '<div id="ctl">' + ctlHTML() + "</div>";
+}
+/* 仕上がりが粗くなりそうな写真の警告 */
+function warnHTML() {
+  var sh = sheet(), m = findModel(sh.model), z = stageSize(m), low = lpLow(sh.layers, oL(z.W, z.H));
+  return low.length ? '<p class="lp-qwarn">⚠ 写真' + low.join("・") + "は小さめ（または拡大しすぎ）のため、仕上がりが粗くなることがあります。大きいサイズの写真がおすすめです。</p>" : "";
 }
 function ctlHTML() {
   var sh = sheet(), L = curLayer(), dis = L ? "" : " disabled";
@@ -255,10 +284,11 @@ function ctlHTML() {
     '<button class="lp-rnd" id="rot"' + dis + ' aria-label="90度回転">' + icon("rotate", 18) + "</button>" +
     '<button class="lp-rnd danger" id="del"' + dis + ' aria-label="削除">' + icon("trash", 18) + "</button></div>" +
     '<div class="lp-order"><button class="lp-mini" id="front"' + dis + '>前面へ</button><button class="lp-mini" id="backward"' + dis + ">背面へ</button>" +
-    '<span class="lp-hint">' + (L ? "選択中の写真を操作します" : "写真をタップで選択") + "</span></div>" +
+    '<span class="lp-hint">' + (S.loading ? "写真を読み込み中…" : L ? "選択中の写真を操作します" : "写真をタップで選択") + "</span></div>" +
+    '<div id="qw">' + warnHTML() + "</div>" +
     '<div class="lp-thumbs">';
   sh.layers.forEach(function (x) {
-    h += '<button class="lp-thumb' + (x.id === sh.sel ? " on" : "") + '" data-ly="' + x.id + '"><img src="' + x.src + '" alt=""></button>';
+    h += '<button class="lp-thumb' + (x.id === sh.sel ? " on" : "") + '" data-ly="' + x.id + '"><img src="' + (x.thumb || x.src) + '" alt=""></button>';
   });
   if (sh.layers.length < MAX_PHOTOS) {
     h += '<label class="lp-addtile"><input type="file" accept="image/*" multiple style="display:none" class="lp-file">' + icon("plus", 20) + "<span>追加</span></label>";
@@ -268,7 +298,8 @@ function ctlHTML() {
   PALETTE.forEach(function (col) {
     h += '<button class="lp-sw' + (sh.bg.toLowerCase() === col.toLowerCase() ? " on" : "") + '" style="background:' + col + '" data-bg="' + col + '" aria-label="背景色 ' + col + '"></button>';
   });
-  return h + '<label class="lp-sw lp-swcustom" aria-label="背景色をえらぶ"><input type="color" id="cc" value="' + esc(sh.bg) + '"></label></div></div>';
+  var custom = !PALETTE.some(function (col) { return col.toLowerCase() === sh.bg.toLowerCase(); });
+  return h + '<label class="lp-sw lp-swcustom' + (custom ? " on" : "") + '" aria-label="背景色をえらぶ"><input type="color" id="cc" value="' + esc(sh.bg) + '"></label></div></div>';
 }
 
 /* ---------- STEP4 お届け先 ---------- */
@@ -277,11 +308,12 @@ function bodyShip() {
   return '<h1 class="lp-h1">お届け先</h1><p class="lp-lead">作成後、ご記入の連絡先・ご住所にお届けします。</p>' +
     field("お名前", true, '<input class="lp-in" id="f_name" value="' + esc(f.name) + '" placeholder="山口 花子" autocomplete="name">') +
     field("ご支援時のメールアドレス", true, '<input class="lp-in" id="f_mail" type="email" inputmode="email" value="' + esc(f.mail) + '" placeholder="example@mail.com" autocomplete="email">' +
-      '<p class="lp-ziphint">CAMPFIREに登録しているメールアドレスです。ご支援の確認に使います。</p>') +
+      '<p class="lp-ziphint">CAMPFIREに登録しているメールアドレスです。ご支援の確認に使います。</p>' +
+      '<p class="lp-ziphint lp-qtyerr" id="mailerr"' + (f.mail.trim() && !validMail(f.mail) ? "" : " hidden") + ">メールアドレスの形をご確認ください（例：name@example.com）。＠や文字は半角で、アドレス以外の文字は入れないでください。</p>") +
     field("ご連絡先", true, '<div class="lp-inline"><select class="lp-sel" id="f_method">' +
       ["LINE", "電話", "メール"].map(function (x) { return "<option" + (f.method === x ? " selected" : "") + ">" + x + "</option>"; }).join("") +
       '</select><input class="lp-in" id="f_contact" value="' + esc(f.contact) + '" placeholder="ID・番号・アドレス"></div>') +
-    field("郵便番号", false, '<input class="lp-in lp-zip" id="f_zip" value="' + esc(f.zip) + '" inputmode="numeric" autocomplete="postal-code" placeholder="750-0001" maxlength="8">' +
+    field("郵便番号", false, '<input class="lp-in lp-zip" id="f_zip" value="' + esc(f.zip) + '" inputmode="numeric" autocomplete="postal-code" placeholder="750-0001" maxlength="9">' +
       '<p class="lp-ziphint">7桁を入れると住所が自動で入ります。つづけて番地・建物名を入力してください。</p>') +
     field("お届け先ご住所", true, '<textarea class="lp-in lp-ta" id="f_address" rows="2" placeholder="都道府県・市区町村・番地・建物名">' + esc(f.address) + "</textarea>") +
     field("ご要望（任意）", false, '<textarea class="lp-in lp-ta" id="f_notes" rows="2" placeholder="機種の補足・仕上がりのご希望など">' + esc(f.notes) + "</textarea>") +
@@ -293,10 +325,14 @@ function sheetLine(sh) {
   var m = findModel(sh.model);
   return esc(m.name) + "（" + esc(m.tag) + "）／写真" + sh.layers.length + "枚／背景 " + esc(bgName(sh.bg));
 }
+function leadConfirm() {
+  return S.sent ? "ご入稿ありがとうございました。お送りいただいた内容は次のとおりです。"
+    : "内容を確認して、いちばん下の<b>送信ボタン</b>を押してください。入稿内容と画像が自動でお店に届きます。";
+}
 function bodyConfirm() {
   var f = S.form, so = sheetsOnly(), multi = S.sheets.length > 1;
   var h = '<h1 class="lp-h1">入稿内容の確認</h1>' +
-    '<p class="lp-lead">内容を確認して、いちばん下の<b>送信ボタン</b>を押してください。入稿内容と画像が自動でお店に届きます。</p>' +
+    '<p class="lp-lead" id="lead5">' + leadConfirm() + "</p>" +
     '<div class="lp-final' + (multi ? " lp-final2" : "") + '">' +
     S.finals.map(function (u, i) { return '<img src="' + u + '" alt="仕上がりイメージ' + (multi ? i + 1 : "") + '" class="lp-finalimg">'; }).join("") + "</div>" +
     '<div class="lp-card">' + li("受付番号", esc(S.orderNo)) + li("リターン", esc(S.reward.price + "｜" + S.reward.name));
@@ -307,7 +343,7 @@ function bodyConfirm() {
     h += li("機種", esc(findModel(S.sheets[0].model).name) + "（" + esc(findModel(S.sheets[0].model).tag) + "）") + li("写真", S.sheets[0].layers.length + "枚");
   }
   h += li("お名前", esc(f.name)) + li("ご支援メール", esc(f.mail)) + li("ご連絡先", esc(f.method + "／" + f.contact)) +
-    li("お届け先", esc((f.zip ? "〒" + f.zip + " " : "") + f.address)) + (f.notes ? li("ご要望", esc(f.notes)) : "") + "</div>";
+    li("お届け先", esc(lpZipFmt(f.zip) + f.address)) + (f.notes ? li("ご要望", esc(f.notes)) : "") + "</div>";
   var un = unusedModels();
   if (un.length) h += '<p class="lp-qwarn lp-unused">⚠ ' + esc(un.join("・")) + " のシートがありません。写真の画面で「このシートの機種」をご確認ください（このままでよければ、そのまま入稿できます）。</p>";
   h += '<div class="lp-send" id="sendbox">' + sendBox() + "</div>";
@@ -317,12 +353,14 @@ function sendBox() {
   var h;
   if (S.sent) {
     h = '<div class="lp-sent">' + icon("check", 16) + "入稿が完了しました。スタッフが内容を確認し、順次制作・発送いたします。ありがとうございました。</div>" +
-      (S.warn ? '<p class="lp-warn">' + esc(S.warn) + "</p>" : "") +
+      (S.warn ? '<p class="lp-warn lp-warn2">' + esc(S.warn) + "</p>" : "") +
       '<div class="lp-after"><button type="button" class="lp-act wide" id="share">' + icon("upload", 16) + "仕上がりイメージを保存・シェア</button>" +
-      '<a class="lp-act wide ig" href="' + SHOP.ig + '" target="_blank" rel="noopener noreferrer">Instagramで作例を見る（@loco_p.official）</a></div>';
+      '<a class="lp-act wide ig" href="' + SHOP.ig + '" target="_blank" rel="noopener noreferrer">Instagramで作例を見る（@loco_p.official）</a>' +
+      '<p class="lp-tiny lp-savehint">保存できないときは、上の仕上がりイメージを長押しして保存してください。</p></div>';
   } else {
     h = '<button class="lp-share" id="send"' + (S.sending ? " disabled" : "") + ">" +
-      (S.sending ? '<span class="lp-spin"></span>送信中…（画像を送っています）' : icon("send", 18) + "この内容で入稿する") + "</button>" +
+      (S.sending ? '<span class="lp-spin"></span>送信中…<span id="lp-prog"></span>' : icon("send", 18) + "この内容で入稿する") + "</button>" +
+      (S.sending ? '<p class="lp-shint lp-wait">送信が終わるまで、この画面を閉じずにお待ちください。</p>' : "") +
       '<p class="lp-shint">ボタンを押すと、<b>入稿内容と画像（仕上がりイメージ・元の写真）が自動でお店に届きます</b>。メールを開いたり、写真を添付したりする必要はありません。</p>' +
       (S.warn ? '<p class="lp-warn">' + esc(S.warn) + "</p>" : "");
   }
@@ -332,6 +370,17 @@ function sendBox() {
 
 /* ============ イベント ============ */
 function go(step) { S.step = step; S.err = ""; render(true); }
+/* 1つ前へ（写真の画面ではシート2→シート1）。戻れたら true */
+function goBack() {
+  if (S.step <= 1 || S.sent || S.sending) return false;
+  if (S.step === 3 && S.cur > 0) { S.cur -= 1; S.err = ""; lpNavMark(); render(true); return true; }
+  go(S.step - 1); return true;
+}
+function hasWork() { return S.sheets.some(function (sh) { return sh.layers.length > 0; }); }
+/* 端末の「戻る」・閉じる前の確認のために、いまの状態を共通ヘルパーへ伝える */
+function sync() {
+  lpSync(S.step, hasWork() && !S.sent, function () { return S.sending ? true : goBack(); }, S.step === 3 ? addFiles : null);
+}
 function bind() {
   bindFoot();
   if (S.step === 1) on("[data-r]", "click", function () {
@@ -341,6 +390,7 @@ function bind() {
     render(false);
   });
   if (S.step === 2) {
+    on("details.lp-help", "toggle", function () { S.helpOpen = this.open; });
     on("[data-tab]", "click", function () {
       S.tab = this.getAttribute("data-tab");
       if (maxModels() === 1) S.models = [];        // 通常版と同じ：タブを替えたら選び直し
@@ -361,18 +411,22 @@ function bind() {
 }
 function bindFoot() {
   var b = $("#back"), n = $("#next"), r = $("#restart");
-  if (b) b.onclick = function () {
-    if (S.step === 3 && S.cur > 0) { S.cur -= 1; S.err = ""; render(true); return; }
-    go(S.step - 1);
-  };
-  if (n) n.onclick = function () {
-    var st = nextState(); if (!st.ok) return;
+  if (b) b.onclick = function (ev) { if (lpTap(ev)) goBack(); };
+  if (n) n.onclick = function (ev) {
+    var st = nextState(); if (!st.ok || !lpTap(ev)) return;
     if (S.step === 2) { ensureSheets(); S.cur = 0; return go(3); }
-    if (S.step === 3 && st.rest >= 0) { S.cur = st.rest; S.err = ""; return render(true); }
-    if (S.step === 4) { prepareConfirm(); return go(5); }
+    if (S.step === 3 && st.rest >= 0) { S.cur = st.rest; S.err = ""; lpNavMark(); return render(true); }
+    if (S.step === 4) {
+      try { prepareConfirm(); } catch (e) {
+        window.alert("仕上がりイメージを作れませんでした。ほかのアプリやタブを閉じてから、もう一度お試しください。");
+        return;
+      }
+      return go(5);
+    }
     go(S.step + 1);
   };
-  if (r) r.onclick = function () {
+  if (r) r.onclick = function (ev) {
+    if (S.sending || !lpTap(ev)) return;
     var has = S.sheets.some(function (sh) { return sh.layers.length; });
     if (!S.sent && has && !window.confirm("入力した内容をすべて消して、最初からやり直しますか？")) return;
     S = fresh(); render(true);
@@ -387,13 +441,13 @@ function bindPhoto() {
 }
 function redrawArea() {           // 写真エリアだけ作り直す（0枚⇄1枚以上の切り替えなど）
   var ph = $("#ph"); if (!ph) return;
-  ph.innerHTML = photoArea(); bindArea(); refreshFoot();
+  ph.innerHTML = photoArea(); bindArea(); refreshFoot(); sync();
   $$("[data-sheet]").forEach(function (b, i) {
     b.innerHTML = "シート" + (i + 1) + (filled(i) ? icon("check", 14) : "");
   });
 }
 function bindArea() {
-  on("#ph [data-sm]", "click", function () { sheet().model = this.getAttribute("data-sm"); redrawArea(); });
+  on("#ph [data-sm]", "click", function () { setSheetModel(sheet(), this.getAttribute("data-sm")); redrawArea(); });
   var drop = $("#drop");
   if (drop) {
     drop.addEventListener("dragover", function (e) { e.preventDefault(); });
@@ -403,9 +457,12 @@ function bindArea() {
   if (copy) copy.onclick = function () {
     var src = S.sheets[+copy.getAttribute("data-from")], sh = sheet();
     sh.layers = src.layers.map(function (L) {
-      return { id: uid(), src: L.src, img: L.img, iw: L.iw, ih: L.ih, fx: L.fx, fy: L.fy, relScale: L.relScale, rot: L.rot };
+      return { id: uid(), src: L.src, img: L.img, thumb: L.thumb, iw: L.iw, ih: L.ih, fx: L.fx, fy: L.fy, relScale: L.relScale, rot: L.rot };
     });
+    var ma = findModel(src.model), mb = findModel(sh.model);
+    if (ma && mb && ma.ratio !== mb.ratio) sh.layers = lpRefit(sh.layers, ma.ratio, mb.ratio);
     sh.bg = src.bg; sh.sel = sh.layers.length ? sh.layers[sh.layers.length - 1].id : null;
+    S.err = "";
     redrawArea();
   };
   bindFiles("#ph");
@@ -429,6 +486,7 @@ function bindCtl() {
   if (rot) rot.onclick = function () { var x = curLayer(); if (!x) return; x.rot = (x.rot + 90) % 360; paint(); };
   if (del) del.onclick = function () {
     if (!sh.sel) return;
+    S.err = "";
     sh.layers = sh.layers.filter(function (x) { return x.id !== sh.sel; });
     sh.sel = sh.layers.length ? sh.layers[sh.layers.length - 1].id : null;
     if (!sh.layers.length) redrawArea(); else { updateCtl(); paint(); }
@@ -446,7 +504,12 @@ function bindCtl() {
   if (cc) {
     cc.oninput = function () {
       sh.bg = cc.value; paint();
-      $$("#ctl [data-bg]").forEach(function (b) { b.className = "lp-sw" + (b.getAttribute("data-bg").toLowerCase() === sh.bg.toLowerCase() ? " on" : ""); });
+      var hit = false;
+      $$("#ctl [data-bg]").forEach(function (b) {
+        var on = b.getAttribute("data-bg").toLowerCase() === sh.bg.toLowerCase(); if (on) hit = true;
+        b.className = "lp-sw" + (on ? " on" : "");
+      });
+      cc.parentNode.className = "lp-sw lp-swcustom" + (hit ? "" : " on");
     };
   }
 }
@@ -521,64 +584,49 @@ function paint() {
   var ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, z.W, z.H);
   dL(ctx, { layers: sh.layers, bg: sh.bg, W: z.W, H: z.H, radius: z.W * 0.11, island: m.island, cam: m.cam, withCam: true, selectedId: sh.sel });
-  var low = lpLow(sh.layers, oL(z.W, z.H)), q = $("#qw");
-  var html = low.length ? '<p class="lp-qwarn">⚠ 写真' + low.join("・") + "は小さめ（または拡大しすぎ）のため、仕上がりが粗くなることがあります。大きいサイズの写真がおすすめです。</p>" : "";
-  if (q && q.innerHTML !== html) q.innerHTML = html;
+  var q = $("#qw"), html = warnHTML();
+  if (q && q.getAttribute("data-h") !== html) { q.innerHTML = html; q.setAttribute("data-h", html); }
 }
 
-/* 写真の追加（複数同時OK。1枚目は枠いっぱい、2枚目以降は少しずらして置く＝通常版と同じ） */
+/* 写真の追加（複数同時OK。1枚目は枠いっぱい、2枚目以降は少しずらして置く＝通常版と同じ共通ヘルパーを使う） */
 function addFiles(files) {
   var sh = sheet(); if (!sh) return;
   var wasEmpty = !sh.layers.length;
+  var show = function () { if (wasEmpty) redrawArea(); else { updateCtl(); refreshFoot(); } };
+  if (lpBusy) {                                            // 前の写真を読み込み中
+    S.err = "写真を読み込み中です。表示されてから追加してください。";
+    show(); return;
+  }
   var list = [].slice.call(files || []).filter(function (f) { return f && (!f.type || f.type.indexOf("image/") === 0); });
   var room = MAX_PHOTOS - sh.layers.length, use = list.slice(0, room);
   S.err = "";
   if (!use.length) {
     if (list.length === 0 && files && files.length) S.err = "画像ファイルを選んでください。";
     else if (room <= 0) S.err = "写真は最大" + MAX_PHOTOS + "枚までです。";
-    if (wasEmpty) redrawArea(); else updateCtl();
-    return;
+    show(); return;
   }
   if (list.length > room) S.err = "写真は最大" + MAX_PHOTOS + "枚まで。" + room + "枚を追加しました。";
-  S.loading = true;
-  if (wasEmpty) { var b = $("#drop b"); if (b) b.textContent = "読み込み中…"; }
+  lpBusy = true; S.loading = true;
+  if (wasEmpty) { var b = $("#drop b"); if (b) b.textContent = "読み込み中…"; refreshFoot(); } else { updateCtl(); refreshFoot(); }
   var m = findModel(sh.model), z = stageSize(m), fr = oL(z.W, z.H);
   var left = use.length, added = [];
   var done = function () {
     left -= 1; if (left !== 0) return;
-    S.loading = false;
-    if (sheet() !== sh) { added.forEach(function (L) { sh.layers.push(L); }); return; }   // 読み込み中にシートを替えた場合
+    lpBusy = false; S.loading = false;
+    lpPlace(added, sh.layers.length, fr);                  // えらんだ順に並べて置き場所を決める
     added.forEach(function (L) { sh.layers.push(L); });
+    if (S.step !== 3) { sync(); return; }                  // 読み込み中に別の画面へ移っていた
+    if (sheet() !== sh) { redrawArea(); return; }          // 読み込み中に別のシートへ移っていた
     if (added.length) sh.sel = added[added.length - 1].id;
-    if (wasEmpty) redrawArea(); else { updateCtl(); paint(); }
+    if (wasEmpty) redrawArea(); else { updateCtl(); paint(); refreshFoot(); sync(); }
   };
-  var place = function (img, src) {
-    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-    var first = sh.layers.length + added.length === 0, rel = 1;
-    if (first) rel = clamp(Math.max(fr.w / iw, fr.h / ih) / Math.min(fr.w / iw, fr.h / ih), MIN_SCALE, MAX_SCALE);
-    var n = sh.layers.length + added.length, off = first ? 0 : clamp(0.07 * n, 0, 0.26);
-    added.push({ id: uid(), src: src, img: img, iw: iw, ih: ih, fx: off, fy: off, relScale: rel, rot: 0 });
-    done();
-  };
-  use.forEach(function (f) {
+  use.forEach(function (f, idx) {
     var rd = new FileReader();
     rd.onload = function (ev) {
-      var src = ev.target.result, im = new Image();
-      im.onload = function () {
-        var iw = im.naturalWidth, ih = im.naturalHeight, long = Math.max(iw, ih);
-        if (long <= LOAD_MAX) { place(im, src); return; }
-        try {                                    // 大きすぎる写真は長辺2000pxに縮めて持つ
-          var k = LOAD_MAX / long, c = document.createElement("canvas");
-          c.width = Math.round(iw * k); c.height = Math.round(ih * k);
-          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-          var small = c.toDataURL(/^data:image\/png/i.test(src) ? "image/png" : "image/jpeg", 0.9), im2 = new Image();
-          im2.onload = function () { place(im2, small); };
-          im2.onerror = function () { place(im, src); };
-          im2.src = small;
-        } catch (e) { place(im, src); }
-      };
-      im.onerror = function () { S.err = "読み込めない写真がありました（JPEG/PNGでお試しください）。"; done(); };
-      im.src = src;
+      lpLoad(ev.target.result, function (src, img) {
+        added.push({ id: uid(), src: src, img: img, iw: img.naturalWidth || img.width, ih: img.naturalHeight || img.height, fx: 0, fy: 0, relScale: 1, rot: 0, lpI: idx });
+        done();
+      }, function () { S.err = "読み込めない写真がありました（JPEG/PNGでお試しください）。"; done(); });
     };
     rd.onerror = function () { S.err = "ファイルを読み込めませんでした。"; done(); };
     rd.readAsDataURL(f);
@@ -596,14 +644,25 @@ window.addEventListener("paste", function (ev) {
 /* ---------- お届け先 ---------- */
 function bindShip() {
   var f = S.form;
-  var upd = function () { var n = $("#next"); if (n) n.disabled = !nextState().ok; };
+  var upd = function () {
+    var n = $("#next"); if (n) n.disabled = !nextState().ok;
+    var me = $("#mailerr"); if (me) me.hidden = !(f.mail.trim() && !validMail(f.mail));
+  };
   var tie = function (id, key) { var el = $(id); if (el) el.addEventListener("input", function () { f[key] = el.value; upd(); }); };
-  tie("#f_name", "name"); tie("#f_mail", "mail"); tie("#f_contact", "contact"); tie("#f_address", "address"); tie("#f_notes", "notes");
-  $("#f_method").addEventListener("change", function () {
-    f.method = this.value;
-    if (f.method === "メール" && !f.contact.trim() && f.mail.trim()) { f.contact = f.mail.trim(); $("#f_contact").value = f.contact; }
-    upd();
+  tie("#f_name", "name"); tie("#f_contact", "contact"); tie("#f_address", "address"); tie("#f_notes", "notes");
+  /* 連絡方法が「メール」のとき、連絡先が空か自動で入れたままなら、支援時メールと同じにする */
+  var follow = function () {
+    if (f.method !== "メール" || (f.contact.trim() && f.contact !== f.autoContact)) return;
+    f.contact = f.mail.trim(); f.autoContact = f.contact;
+    var c = $("#f_contact"); if (c) c.value = f.contact;
+  };
+  var mail = $("#f_mail");
+  mail.addEventListener("input", function () { f.mail = mail.value; follow(); upd(); });
+  mail.addEventListener("change", function () {          // 入力を終えたら、全角の＠や英数字を半角にそろえる
+    var h = toHalf(mail.value);
+    if (h !== mail.value) { mail.value = h; f.mail = h; follow(); upd(); }
   });
+  $("#f_method").addEventListener("change", function () { f.method = this.value; follow(); upd(); });
   $("#f_zip").addEventListener("input", function () {
     f.zip = this.value;
     lpZip(f.zip, function (addr) {
@@ -630,7 +689,9 @@ function compose(sh, label) {
   dL(x, { layers: sh.layers, bg: sh.bg, W: W, H: H, radius: R, island: m.island, cam: m.cam, withCam: true, selectedId: null });
   x.lineWidth = 4; x.strokeStyle = "rgba(0,0,0,0.10)"; Ku(x, 2, 2, W - 4, H - 4, R); x.stroke();
   lpStrip(x, m.tag + "  ／  " + label, W, H + k / 2);
-  return c.toDataURL("image/png");
+  var out = c.toDataURL("image/png");
+  c.width = c.height = 0;                                 // 使い終わった canvas はすぐ手放す
+  return out;
 }
 function prepareConfirm() {
   if (!S.orderNo) S.orderNo = makeNo();
@@ -643,42 +704,15 @@ function bindSend() {
   if (send) send.onclick = submit;
   if (share) share.onclick = function () { lpShare(S.finals, S.orderNo); };
 }
-function refreshSend() { var b = $("#sendbox"); if (b) { b.innerHTML = sendBox(); bindSend(); } }
+function refreshSend() {
+  var b = $("#sendbox"), l = $("#lead5");
+  if (b) { b.innerHTML = sendBox(); bindSend(); }
+  if (l) l.innerHTML = leadConfirm();
+  refreshFoot(); sync();
+}
 
-/* 送る前に縮める → 失敗したら小さくして再送（最大3回） */
-function shrink(dataUrl, maxSide, quality) {
-  return new Promise(function (res) {
-    var im = new Image();
-    im.onload = function () {
-      try {
-        var k = Math.min(1, maxSide / Math.max(im.width, im.height));
-        var c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL("image/jpeg", quality));
-      } catch (e) { res(dataUrl); }
-    };
-    im.onerror = function () { res(dataUrl); };
-    im.src = dataUrl;
-  });
-}
-function post(dataUrl, name) {
-  var fd = new FormData();
-  fd.append("image", dataUrl.split(",")[1]); fd.append("name", name);
-  return fetch("https://api.imgbb.com/1/upload?key=" + IMGBB_KEY, { method: "POST", body: fd })
-    .then(function (r) { if (!r.ok) throw new Error("http-" + r.status); return r.json(); })
-    .then(function (j) { if (!j || !j.success) throw new Error("api-fail"); return j.data.url; });
-}
-function upload(dataUrl, name) {
-  var steps = [[LP_UP, 0.78], [1200, 0.78], [900, 0.7]];
-  var attempt = function (i) {
-    return shrink(dataUrl, steps[i][0], steps[i][1]).then(function (small) { return post(small, name); }).catch(function (err) {
-      if (i >= steps.length - 1) throw err;
-      return new Promise(function (r) { setTimeout(r, 700 * (i + 1)); }).then(function () { return attempt(i + 1); });
-    });
-  };
-  return attempt(0);
-}
-function mailBody(links, failed) {
+/* お店に届くメールの本文（画像リンクより上の部分）。送信ボタンを押した時点の内容で作る */
+function mailBody() {
   var f = S.form, so = sheetsOnly(), L = [];
   L.push("【LOCO-P クラファン返礼 入稿】");
   L.push("受付番号：" + S.orderNo);
@@ -691,49 +725,40 @@ function mailBody(links, failed) {
     var x = findModel(sh.model);
     L.push("　・シート" + (i + 1) + "： " + x.name + "（" + x.tag + "）／写真" + sh.layers.length + "枚／背景色 " + bgName(sh.bg) + "（" + sh.bg + "）");
   });
+  var un = unusedModels();
+  if (un.length) L.push("※ シートが割り当てられていない機種：" + un.join("、") + "（お客さまにご確認ください）");
   L.push("■お名前：" + f.name);
-  L.push("■ご支援メール：" + f.mail);
+  L.push("■ご支援メール：" + f.mail.trim());
   L.push("■ご連絡先：" + f.method + "／" + f.contact);
-  L.push("■お届け先：" + (f.zip ? "〒" + f.zip + " " : "") + f.address);
+  L.push("■お届け先：" + lpZipFmt(f.zip) + f.address);
   L.push("■ご要望：" + (f.notes || "なし"));
   L.push("（" + SHOP.name + "）");
-  L.push("");
-  if (links.length) {
-    L.push("―――― 画像リンク（タップで開けます） ――――");
-    links.forEach(function (x) { L.push(x); });
-    if (failed) L.push("※ 一部の画像を送信できませんでした。上記に載っていない画像は、お客さまへ再送をご依頼ください。");
-  } else {
-    L.push("※ 画像の自動送信に失敗しました。お客さまに画像を再送いただくか、直接お問い合わせください。");
-  }
   return L.join("\n");
 }
+/* 入稿する：画像を1枚ずつ送り（共通ヘルパー）、届いたリンクを本文に付けてお店へメール */
 function submit() {
   if (S.sending || S.sent) return;
-  S.sending = true; S.warn = ""; refreshSend();
-  var no = S.orderNo, multi = S.sheets.length > 1, links = [], failed = false, chain = Promise.resolve();
-  var one = function (data, name, label) {
-    chain = chain.then(function () {
-      return upload(data, name).then(function (u) { links.push(label + "：" + u); }).catch(function () { failed = true; });
-    });
-  };
+  var me = S, no = S.orderNo, multi = S.sheets.length > 1, items = [], miss = [];
   S.sheets.forEach(function (sh, i) {
     var pre = multi ? "シート" + (i + 1) + " " : "";
-    one(S.finals[i], no + "_s" + (i + 1) + "_image", pre + "仕上がりイメージ");
-    sh.layers.forEach(function (L, j) { one(L.src, no + "_s" + (i + 1) + "_orig" + (j + 1), pre + "元の写真" + (j + 1)); });
+    items.push({ data: S.finals[i], name: no + "_s" + (i + 1) + "_image", label: pre + "仕上がりイメージ" });
+    sh.layers.forEach(function (L, j) { items.push({ data: L.src, name: no + "_s" + (i + 1) + "_orig" + (j + 1), label: pre + "元の写真" + (j + 1) }); });
   });
-  chain.then(function () {
-    return fetch("https://api.web3forms.com/submit", {
-      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ access_key: W3F_KEY, subject: "LOCO-P クラファン返礼 入稿 " + no, from_name: "LOCO-P リターン入稿フォーム", message: mailBody(links, failed) })
-    });
-  }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.success) throw new Error("web3forms");
+  var body = mailBody();
+  S.sending = true; S.warn = ""; refreshSend();
+  lpSendImages(items, IMGBB_KEY).then(function (r) {
+    if (S !== me) throw new Error("restarted");          // 念のため：途中でやり直された入稿は送らない
+    miss = r.missing;
+    return lpMail(W3F_KEY, "LOCO-P クラファン返礼 入稿 " + no, "LOCO-P リターン入稿フォーム", body + "\n\n" + lpMailImages(r));
+  }).then(function () {
+    if (S !== me) return;
     lpSave(S.form);
     S.sent = true; S.sending = false;
-    if (failed || !links.length) S.warn = "入稿内容は届きました。ただし一部の画像を送信できませんでした。お手数ですが、受付番号（" + no + "）を添えて " + SHOP.email + " へお写真をお送りください。";
+    if (miss.length) S.warn = lpMissMsg("入稿", no);
     refreshSend();
   }).catch(function () {
-    S.sending = false; S.warn = "送信に失敗しました。電波の良い場所で、もう一度お試しください。";
+    if (S !== me) return;
+    S.sending = false; S.warn = LP_FAIL;
     refreshSend();
   });
 }
