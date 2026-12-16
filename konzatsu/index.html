@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>河内長野店 混雑状況</title>
+<meta name="claude:search" content="フィットネスジム河内長野店の会員向け混雑状況ページの試作。店内の混雑レベル、トレッドミルの空き台数、コインランドリーの稼働状況、駐車場の台数、今日の時間帯別の混雑をスマホ1画面で確認できる。映像は出さず数字と状態だけを表示する。ジム混雑チェッカー、空き状況ボード。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 設計: スマホ1列の状況ボード。上から「いまの混み具合 → トレッドミル → ランドリー → 今日の流れ」。色は状態(空き/やや混雑/混雑)専用、強調色は現在時刻の目印だけ */
+:root{--bg:#eef1f4;--surface:#fff;--ink:#14202b;--muted:#5d6b78;--line:#d5dbe1;--accent:#0b5cff;--ok:#0f8a5f;--warn:#b86a00;--busy:#cf3329;--ok-soft:#dff3ea;--warn-soft:#fdeed1;--busy-soft:#fbe1de;--display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;--num:"Barlow Condensed","Zen Kaku Gothic New",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e151c;--surface:#17212b;--ink:#eaf0f5;--muted:#93a1ae;--line:#2a3743;--accent:#6ea0ff;--ok:#3fcf98;--warn:#f2b040;--busy:#ff7a6e;--ok-soft:#12362b;--warn-soft:#3a2c0e;--busy-soft:#40201d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e151c;--surface:#17212b;--ink:#eaf0f5;--muted:#93a1ae;--line:#2a3743;--accent:#6ea0ff;--ok:#3fcf98;--warn:#f2b040;--busy:#ff7a6e;--ok-soft:#12362b;--warn-soft:#3a2c0e;--busy-soft:#40201d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1,h2,p{margin:0}
+h2{font-size:15px;font-weight:700;letter-spacing:.04em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:700;line-height:1}
+.sub{color:var(--muted);font-size:13px}
+.head-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.sample{background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:500}
+.sample[hidden]{display:none}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.top h1{font-size:22px;font-weight:900;letter-spacing:.02em;text-wrap:balance}
+.top .store{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.stamp{text-align:right;white-space:nowrap}
+.stamp .num{font-size:26px}
+</style>
+<p class="sample" id="sampleNote">サンプル表示です。まだ実際のカメラとはつながっていません。</p>
+<header class="top">
+  <div>
+    <p class="store" id="storeName">ロコモコ河内長野店</p>
+    <h1>いまの混雑状況</h1>
+  </div>
+  <div class="stamp">
+    <div class="num" id="updTime">--:--</div>
+    <div class="sub" id="updAgo">更新</div>
+  </div>
+</header>
+
+<style>
+.now{border-left:10px solid var(--lv);background:var(--lv-soft);border-color:var(--lv);padding:18px 16px}
+.now[data-level="low"]{--lv:var(--ok);--lv-soft:var(--ok-soft)}
+.now[data-level="mid"]{--lv:var(--warn);--lv-soft:var(--warn-soft)}
+.now[data-level="high"]{--lv:var(--busy);--lv-soft:var(--busy-soft)}
+.now[data-level="stale"]{--lv:var(--muted);--lv-soft:var(--surface)}
+.now .word{font-size:34px;font-weight:900;line-height:1.2;color:var(--lv);text-wrap:balance}
+.now .people{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-weight:500}
+.now .people .num{font-size:40px}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.meter span{text-align:center;font-size:12px;font-weight:700;padding:5px 0;border-radius:6px;border:1.5px solid var(--line);color:var(--muted);background:var(--surface)}
+.meter span.on{background:var(--lv);border-color:var(--lv);color:var(--surface)}
+</style>
+<section class="card now" id="now" data-level="low" aria-live="polite">
+  <p class="word" id="nowWord">確認中です</p>
+  <p class="people">店内 およそ <span class="num" id="nowPeople">--</span> 人</p>
+  <div class="meter" aria-hidden="true">
+    <span data-lv="low">空いています</span><span data-lv="mid">やや混雑</span><span data-lv="high">混雑</span>
+  </div>
+</section>
+
+<style>
+.free-count{font-weight:700}
+.free-count[hidden]{display:none}
+.free-count .num{font-size:28px;color:var(--ok)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.tile{border-radius:10px;padding:8px 6px;text-align:center;border:1.5px solid var(--ok);background:var(--ok-soft);color:var(--ok)}
+.tile .num{font-size:24px;display:block}
+.tiles.slots{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+.tiles.slots .tile{padding:14px 6px}
+.tiles.slots .st{font-size:14px;margin:0}
+.tile .name{font-size:12px;font-weight:700;display:block;color:var(--ink)}
+.tile .st{font-size:12px;font-weight:700;display:block;margin-top:2px}
+.tile.busy{border-color:var(--line);background:var(--bg);color:var(--muted)}
+.tile.busy .name{color:var(--muted)}
+.group + .group{margin-top:14px}
+.group h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--muted)}
+</style>
+<section class="card">
+  <div class="head-row">
+    <h2>トレッドミル</h2>
+    <p class="free-count"><span id="tmTotal">-</span>台中 <span class="num" id="tmFree">-</span> 台 空き</p>
+  </div>
+  <div class="tiles slots" id="tmTiles"></div>
+</section>
+
+<section class="card">
+  <div class="head-row">
+    <h2>コインランドリー</h2>
+    <p class="free-count"><span class="num" id="ldFree">-</span> 台 空き</p>
+  </div>
+  <div id="ldGroups"></div>
+  <p class="sub" id="ldNote" style="margin-top:10px">縦型の洗濯機2台は表示の対象外です。</p>
+</section>
+
+<style>
+.park{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.park div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.park .name{font-size:13px;font-weight:700;color:var(--muted);display:block}
+.park .num{font-size:30px}
+.park .unit{font-size:13px;font-weight:500;margin-left:4px}
+</style>
+<section class="card" id="parkCard">
+  <div class="head-row">
+    <h2>駐車場</h2>
+    <p class="sub">いま停まっている車</p>
+  </div>
+  <div class="park" id="park"></div>
+</section>
+
+<style>
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line);padding-top:18px}
+.bar{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--line);position:relative;min-height:2px}
+.bar.low{background:var(--ok)}.bar.mid{background:var(--warn)}.bar.high{background:var(--busy)}
+.bar.none{background:transparent;border-bottom:2px dotted var(--line);border-radius:0}
+.bar.cur::after{content:attr(data-v) "人";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;padding-bottom:2px}
+.bar.cur{outline:2px solid var(--accent);outline-offset:1px}
+.hours{display:flex;gap:3px;margin-top:4px}
+.hours span{flex:1;min-width:0;text-align:center;font-family:var(--num);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="card">
+  <div class="head-row">
+    <h2>今日の混雑の流れ</h2>
+    <p class="sub">1時間ごとの平均人数</p>
+  </div>
+  <div class="chart" id="chart" role="img" aria-label="今日の時間帯別の店内人数"></div>
+  <div class="hours" id="hours"></div>
+  <p class="legend"><span><i style="background:var(--ok)"></i>空いています</span><span><i style="background:var(--warn)"></i>やや混雑</span><span><i style="background:var(--busy)"></i>混雑</span></p>
+</section>
+
+<style>
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+</style>
+<p class="note">防犯カメラの画像からAIが人数と使用状況だけを自動で判定しています。映像や画像はこのページに一切表示されません。5〜10分おきに自動で更新します。</p>
+
+</main>
+<script>
+// ===== 設定 =====
+var DATA_URLS = ["status.json"]; // 店舗PCが送るデータの場所（公開時に書き換える）。読めないときはサンプルを表示
+var REFRESH_SEC = 60;           // ページの再読み込み間隔（秒）
+var STALE_MIN = 20;             // この分数を超えて更新がなければ「更新停止」と表示
+
+function sampleData(){
+  var now = new Date(), h = now.getHours();
+  var curve = {6:3,7:5,8:6,9:8,10:11,11:9,12:7,13:6,14:5,15:6,16:9,17:13,18:19,19:23,20:21,21:14,22:8,23:4};
+  var hist = [];
+  for (var x = 6; x <= 23; x++) hist.push({hour:x, people: x <= h ? curve[x] : null});
+  var cur = curve[h] != null ? curve[h] : 4;
+  var tm = {total:5, busy:Math.min(5, Math.round(cur * 0.25))};
+  return {
+    sample:true, store:"ロコモコ河内長野店",
+    updated_at:new Date(now.getTime() - 2*60000).toISOString(),
+    people:cur, thresholds:{mid:8, high:14},
+    treadmills:tm,
+    laundry_public:true,
+    laundry:[{name:"ドラム式",type:"洗濯機",busy:false},{name:"大型",type:"洗濯機",busy:true},
+      {name:"上段・左",type:"乾燥機",busy:true},{name:"上段・中",type:"乾燥機",busy:false},{name:"上段・右",type:"乾燥機",busy:false},{name:"下段・左",type:"乾燥機",busy:true},{name:"下段・中",type:"乾燥機",busy:false},{name:"下段・右",type:"乾燥機",busy:false}],
+    parking:[{name:"店舗前",cars:2},{name:"裏の駐車場",cars:1}],
+    history:hist
+  };
+}
+
+function levelOf(n, th){ return n >= th.high ? "high" : n >= th.mid ? "mid" : "low"; }
+var WORDS = {low:"空いています", mid:"やや混雑しています", high:"混雑しています"};
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+
+function render(d){
+  var th = d.thresholds || {mid:10, high:18};
+  var upd = new Date(d.updated_at), mins = Math.max(0, Math.round((Date.now() - upd.getTime()) / 60000));
+  var stale = !(mins <= STALE_MIN);
+  $("sampleNote").hidden = !d.sample;
+  $("storeName").textContent = d.store || "";
+  $("updTime").textContent = isNaN(upd) ? "--:--" : pad(upd.getHours()) + ":" + pad(upd.getMinutes());
+  $("updAgo").textContent = stale ? "から更新なし" : (mins === 0 ? "たった今 更新" : mins + "分前に更新");
+
+  var lv = levelOf(d.people, th), now = $("now");
+  now.dataset.level = stale ? "stale" : lv;
+  $("nowWord").textContent = stale ? "更新が止まっています" : WORDS[lv];
+  $("nowPeople").textContent = stale ? "--" : d.people;
+  now.querySelectorAll(".meter span").forEach(function(s){ s.classList.toggle("on", !stale && s.dataset.lv === lv); });
+
+  var tm = d.treadmills || {total:0, busy:0}, box = $("tmTiles"); box.textContent = "";
+  var tmBusy = Math.min(tm.total, tm.busy || 0);
+  $("tmTotal").textContent = tm.total;
+  $("tmFree").textContent = stale ? "-" : tm.total - tmBusy;
+  for (var i = 0; i < tm.total; i++) {
+    var busy = i < tmBusy, tile = el("div", "tile" + (busy || stale ? " busy" : ""));
+    tile.appendChild(el("span", "st", stale ? "不明" : busy ? "使用中" : "空き"));
+    box.appendChild(tile);
+  }
+
+  var ldOn = d.laundry_public !== false && (d.laundry || []).length > 0;
+  var ld = ldOn ? d.laundry : [], groups = {}, order = [], gbox = $("ldGroups"); gbox.textContent = "";
+  $("ldFree").parentNode.hidden = !ldOn;
+  $("ldNote").textContent = ldOn ? "縦型の洗濯機2台は表示の対象外です。" : "稼働状況の表示は準備中です。";
+  $("ldFree").textContent = stale ? "-" : ld.filter(function(m){ return !m.busy; }).length;
+  ld.forEach(function(m){ var k = m.type || "機器"; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(m); });
+  order.forEach(function(k){
+    var g = el("div", "group"); g.appendChild(el("h3", null, k));
+    var tiles = el("div", "tiles");
+    groups[k].forEach(function(m){
+      var tile = el("div", "tile" + (m.busy || stale ? " busy" : ""));
+      tile.appendChild(el("span", "name", m.name));
+      tile.appendChild(el("span", "st", stale ? "不明" : m.busy ? "使用中" : "空き"));
+      tiles.appendChild(tile);
+    });
+    g.appendChild(tiles); gbox.appendChild(g);
+  });
+
+  var pk = d.parking || [], pbox = $("park"); pbox.textContent = "";
+  $("parkCard").hidden = !pk.length;
+  pk.forEach(function(p){
+    var c = el("div");
+    c.appendChild(el("span", "name", p.name));
+    c.appendChild(el("span", "num", stale ? "-" : p.cars));
+    c.appendChild(el("span", "unit", "台"));
+    pbox.appendChild(c);
+  });
+
+  var hist = d.history || [], chart = $("chart"), hours = $("hours"); chart.textContent = ""; hours.textContent = "";
+  var max = Math.max(th.high * 1.3, Math.max.apply(null, hist.map(function(p){ return p.people || 0; }).concat([1])));
+  var curH = new Date().getHours();
+  hist.forEach(function(p){
+    var has = p.people != null;
+    var b = el("div", "bar " + (has ? levelOf(p.people, th) : "none") + (has && p.hour === curH ? " cur" : ""));
+    b.style.height = has ? Math.max(3, p.people / max * 100) + "%" : "2px";
+    if (has) { b.dataset.v = p.people; b.title = p.hour + "時台 " + p.people + "人"; }
+    chart.appendChild(b);
+    hours.appendChild(el("span", null, p.hour % 3 === 0 ? p.hour : ""));
+  });
+}
+
+function load(){
+  var i = 0;
+  (function next(){
+    if (i >= DATA_URLS.length) return render(sampleData());
+    var u = DATA_URLS[i++];
+    fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 60000), {cache:"no-store"})
+      .then(function(r){ if (!r.ok) throw new Error("no data"); return r.json(); })
+      .then(render).catch(next);
+  })();
+}
+load();
+setInterval(load, REFRESH_SEC * 1000);
+</script>
+</body>
+</html>
