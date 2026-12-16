@@ -47,7 +47,7 @@ pre{margin:0;background:#101820;color:#d7e3ee;padding:12px;border-radius:8px;fon
 
 <section class="card">
   <h2>防犯カメラの画面を共有する</h2>
-  <p class="muted">防犯カメラのビューアで「フロア全体（Cam7）」を表示してから、下のボタンを押します。選択画面では「Chromeタブ」を選び、防犯カメラのタブを指定してください（ほかの画面を開いていても読み取りが続きます）。</p>
+  <p class="muted">防犯カメラのビューアで「フロア全体（Cam7）」を1画面で表示してから、下のボタンを押します。選択画面では「Chromeタブ」を選び、防犯カメラのタブを指定してください（ほかの画面を開いていても読み取りが続きます）。</p>
   <div class="row" style="margin-top:10px">
     <button id="btnShare">画面共有を開始</button>
     <span class="muted" id="shareInfo">未共有</span>
@@ -55,11 +55,11 @@ pre{margin:0;background:#101820;color:#d7e3ee;padding:12px;border-radius:8px;fon
 </section>
 
 <section class="card">
-  <h2>カメラの枠を指定する（初回だけ）</h2>
-  <p class="muted">「フロア全体（Cam7）」のボタンを押してから、下の画面上でその映像の左上から右下へドラッグします。映像の黒い余白は含めないでください。人数と混雑だけなら、この1台で動きます（ほかのカメラは任意）。</p>
+  <h2>カメラの枠を指定する（ふつうは不要）</h2>
+  <p class="muted">枠を指定しなくても、共有した画面の中の映像から自動で人数を数えます。ウィンドウの大きさが変わっても動きます。同じ画面にほかのカメラの映像も映っていて人数が多く出るときだけ、カメラ名のボタンを押して映像の左上から右下へドラッグしてください。</p>
   <div class="row" id="camBtns" style="margin:10px 0"></div>
   <canvas id="frameCv" width="960" height="540"></canvas>
-  <div class="row" style="margin-top:10px"><button class="sub" id="btnGrab">画面を取り込み直す</button><span class="muted" id="rectInfo"></span></div>
+  <div class="row" style="margin-top:10px"><button class="sub" id="btnGrab">画面を取り込み直す</button><button class="sub" id="btnClear">枠を消して自動に戻す</button><span class="muted" id="rectInfo"></span></div>
 </section>
 
 <section class="card">
@@ -171,6 +171,7 @@ $("btnShare").onclick = async function(){
   } catch(e){ log("画面共有を開始できませんでした: " + e.message); }
 };
 $("btnGrab").onclick = drawFrame;
+$("btnClear").onclick = function(){ rects = {}; save("kz-rects", rects); drawFrame(true); refreshButtons(); readyState(); log("枠を消して自動に戻しました"); };
 
 // ---------- カメラ枠の指定 ----------
 var curCam = CAMS[0].id, frameShot = null, drag = null;
@@ -183,7 +184,7 @@ function drawFrame(keep){
   CAMS.forEach(function(c){ var r = rects[c.id]; if (!r) return; ctx.lineWidth = c.id === curCam ? 4 : 2; ctx.strokeStyle = c.id === curCam ? "#ffd400" : "#4da3ff"; ctx.strokeRect(r[0]*cv.width, r[1]*cv.height, (r[2]-r[0])*cv.width, (r[3]-r[1])*cv.height); ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 14px sans-serif"; ctx.fillText(c.label, r[0]*cv.width + 4, r[1]*cv.height + 16); });
   Array.prototype.forEach.call($("camBtns").children, function(b){ b.classList.toggle("on", b.dataset.cam === curCam); b.textContent = (rects[b.dataset.cam] ? "✔ " : "") + CAMS.filter(function(c){ return c.id === b.dataset.cam; })[0].label; });
   var missing = CAMS.filter(function(c){ return !rects[c.id]; }).length;
-  $("rectInfo").textContent = rects.floorA ? "フロア全体は指定済み（ほかのカメラは任意）" : "「フロア全体（Cam7）」を指定してください";
+  $("rectInfo").textContent = CAMS.some(function(c){ return rects[c.id]; }) ? "枠を指定して数えています" : "自動（枠の指定なし）で数えます";
 }
 (function(){ var cv = $("frameCv");
   function pos(e){ var b = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; }
@@ -227,6 +228,50 @@ function graySmall(img){ var c = document.createElement("canvas"); c.width = 603
 function roiDiff(g1, g2, roi){ var x0 = Math.floor(roi[0]*603), y0 = Math.floor(roi[1]*339), x1 = Math.ceil(roi[2]*603), y1 = Math.ceil(roi[3]*339), sum = 0, n = 0; for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++){ sum += Math.abs(g1[y*603+x] - g2[y*603+x]); n++; } return n ? sum / n : 0; }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
+
+// ---------- 枠の指定なし（自動）のための部品 ----------
+var lastSig = null, frozen = 0;
+function frameSignature(data){ var h = 0; for (var i = 0; i < data.length; i += 1132) h = (h * 31 + data[i]) | 0; return String(h) + ":" + data.length; }
+// 画面の中からカメラ映像の範囲を探して返す（0〜1）。メニューや余白は「隣の画素とまったく同じ色が続く」ことで見分ける
+function autoRegion(frame){
+  var fw = frame.width, fh = frame.height, B = 16, bw = Math.floor(fw / B), bh = Math.floor(fh / B);
+  var d = frame.getContext("2d", {willReadFrequently:true}).getImageData(0, 0, fw, fh).data, vid = new Uint8Array(bw * bh);
+  for (var by = 0; by < bh; by++) for (var bx = 0; bx < bw; bx++){
+    var diff = 0, tot = 0;
+    for (var y = by * B; y < by * B + B; y += 2){ var o = (y * fw + bx * B) * 4 + 1; for (var x = 0; x < B - 1; x++, o += 4){ if (d[o] !== d[o + 4]) diff++; tot++; } }
+    vid[by * bw + bx] = diff / tot > 0.35 ? 1 : 0;
+  }
+  function longestRun(n, frac){ var best = [0, -1], st = -1, gap = 0; for (var i = 0; i <= n; i++){ var ok = i < n && frac(i) >= 0.3; if (ok){ if (st < 0) st = i; gap = 0; } else if (st >= 0 && (++gap > 1 || i === n)){ var en = i - gap; if (en - st > best[1] - best[0]) best = [st, en]; st = -1; gap = 0; } } return best; }
+  var c0 = 0, c1 = bw - 1, r0 = 0, r1 = bh - 1;
+  for (var it = 0; it < 2; it++){
+    var cr = longestRun(bw, function(x){ var n = 0; for (var y = r0; y <= r1; y++) n += vid[y * bw + x]; return n / (r1 - r0 + 1); });
+    if (cr[1] < cr[0]) return [0, 0, 1, 1]; c0 = cr[0]; c1 = cr[1];
+    var rr = longestRun(bh, function(y){ var n = 0; for (var x = c0; x <= c1; x++) n += vid[y * bw + x]; return n / (c1 - c0 + 1); });
+    if (rr[1] < rr[0]) return [0, 0, 1, 1]; r0 = rr[0]; r1 = rr[1];
+  }
+  var reg = [c0 * B / fw, r0 * B / fh, Math.min(1, (c1 + 1) * B / fw), Math.min(1, (r1 + 1) * B / fh)];
+  if (reg[2] - reg[0] < 0.25 || reg[3] - reg[1] < 0.25) return [0, 0, 1, 1];           // 小さすぎるときは画面全体で数える
+  return reg;
+}
+// 遠くの人も拾えるよう、全体＋左右2分割の3回で検知してまとめる
+async function detectBoost(img){
+  var all = (await detect(img)).filter(function(d){ return d.cls === "person"; });
+  if (img.width < 700) return all;
+  var parts = [[0, 0.58], [0.42, 1]];
+  for (var i = 0; i < parts.length; i++){
+    var x0 = parts[i][0], x1 = parts[i][1], sub = cropCanvas(img, [x0, 0, x1, 1]), ds = await detect(sub);
+    ds.forEach(function(d){ if (d.cls !== "person") return;
+      var edge = (i === 0 && d.box[2] > 0.97) || (i === 1 && d.box[0] < 0.03);        // 分割の切れ目にかかった人は全体側の結果に任せる
+      if (edge) return;
+      all.push({cls:"person", score:d.score, box:[x0 + d.box[0]*(x1-x0), d.box[1], x0 + d.box[2]*(x1-x0), d.box[3]]}); });
+  }
+  all.sort(function(a, b){ return b.score - a.score; });
+  var out = [];
+  all.forEach(function(d){ if (!out.some(function(e){ return iou(e.box, d.box) > 0.4 || inside(d.box, e.box) > 0.7 || inside(e.box, d.box) > 0.7; })) out.push(d); });
+  return out;
+}
+function inside(a, b){ var x0 = Math.max(a[0],b[0]), y0 = Math.max(a[1],b[1]), x1 = Math.min(a[2],b[2]), y1 = Math.min(a[3],b[3]); return Math.max(0, x1-x0) * Math.max(0, y1-y0) / ((a[2]-a[0]) * (a[3]-a[1]) + 1e-9); }
+
 // ---------- 1サイクルの判定 ----------
 async function runCycle(){
   var f1 = grabFrame(); if (!f1) throw new Error("画面を取り込めません");
@@ -235,12 +280,25 @@ async function runCycle(){
   var frame = grabFrame(), res = {}, mean = 0;
   var chk = frame.getContext("2d").getImageData(0, 0, frame.width, frame.height).data; for (var p = 0; p < chk.length; p += 4000) mean += chk[p]; mean /= (chk.length / 4000);
   if (mean < 6) throw new Error("取り込んだ画面が真っ暗です（画面ロックやスリープを確認）");
-  for (var ci = 0; ci < CAMS.length; ci++){ var c = CAMS[ci]; if (!rects[c.id]) continue; var img = cropCanvas(frame, rects[c.id]); res[c.id] = {img:img, dets:await detect(img)}; }
+  if (!testImg){                                   // 前回とまったく同じ画面が続いたら「映像が止まっている」とみなす
+    var sig = frameSignature(chk);
+    if (lastSig && sig === lastSig) frozen++; else frozen = 0;
+    lastSig = sig;
+    if (frozen >= 2) throw new Error("防犯カメラの映像が止まっています（カメラのタブを確認）");
+  }
+  var autoMode = !CAMS.some(function(c){ return rects[c.id]; });
+  if (autoMode){                                   // 枠の指定なし：画面の中の映像部分を自動で切り出して数える
+    var ar = autoRegion(frame), aimg = cropCanvas(frame, ar); window.__region = ar;
+    res.floorA = {img:aimg, dets:await detectBoost(aimg), auto:true};
+  } else {
+    for (var ci = 0; ci < CAMS.length; ci++){ var c = CAMS[ci]; if (!rects[c.id]) continue; var img = cropCanvas(frame, rects[c.id]); res[c.id] = {img:img, dets:await detect(img)}; }
+  }
 
   var counts = [], tmCounts = [];
   CAMS.filter(function(c){ return c.role === "floor" && res[c.id]; }).forEach(function(c){
-    var ps = res[c.id].dets.filter(function(d){ return d.cls === "person" && !(c.exclude && inPoly(foot(d.box), c.exclude)); });
-    counts.push(ps.length); tmCounts.push(ps.filter(function(d){ return inPoly(foot(d.box), c.treadmill); }).length);
+    var auto = res[c.id].auto;
+    var ps = res[c.id].dets.filter(function(d){ return d.cls === "person" && !(!auto && c.exclude && inPoly(foot(d.box), c.exclude)); });
+    counts.push(ps.length); tmCounts.push(auto ? 0 : ps.filter(function(d){ return inPoly(foot(d.box), c.treadmill); }).length);
     res[c.id].shown = ps;
   });
   var people = counts.length ? Math.max.apply(null, counts) : 0;
@@ -280,7 +338,7 @@ function drawPreviews(res){
   CAMS.forEach(function(c){ var r = res[c.id]; if (!r) return;
     var fig = document.createElement("figure"), cv = document.createElement("canvas"), W = 480, H = Math.round(480 * r.img.height / r.img.width); cv.width = W; cv.height = H;
     var x = cv.getContext("2d"); x.drawImage(r.img, 0, 0, W, H); x.lineWidth = 2;
-    ["treadmill","lot","exclude"].forEach(function(k){ if (!c[k]) return; x.strokeStyle = k === "exclude" ? "#ff5a5a" : "#ffd400"; x.beginPath(); c[k].forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0]*W, p[1]*H); }); x.closePath(); x.stroke(); });
+    ["treadmill","lot","exclude"].forEach(function(k){ if (!c[k] || r.auto) return; x.strokeStyle = k === "exclude" ? "#ff5a5a" : "#ffd400"; x.beginPath(); c[k].forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0]*W, p[1]*H); }); x.closePath(); x.stroke(); });
     if (c.machines) c.machines.forEach(function(m){ var b = (laundryHold[m.name] || {}).busy; x.strokeStyle = b ? "#ff5a5a" : "#ffd400"; x.strokeRect(m.roi[0]*W, m.roi[1]*H, (m.roi[2]-m.roi[0])*W, (m.roi[3]-m.roi[1])*H); x.fillStyle = x.strokeStyle; x.font = "11px sans-serif"; x.fillText(String(m.lastDiff), m.roi[0]*W, m.roi[1]*H - 2); });
     (r.shown || []).forEach(function(d){ x.strokeStyle = d.cls === "person" ? "#20d070" : "#4da3ff"; x.lineWidth = 3; x.strokeRect(d.box[0]*W, d.box[1]*H, (d.box[2]-d.box[0])*W, (d.box[3]-d.box[1])*H); });
     var cap = document.createElement("figcaption"); cap.textContent = c.label; fig.appendChild(cv); fig.appendChild(cap); box.appendChild(fig); });
@@ -326,14 +384,13 @@ $("btnAuto").onclick = function(){
 // 画面が消えたりスリープしたりしにくくする（このページが見えている間だけ有効）
 function keepAwake(){ try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").catch(function(){}); } catch(e){} }
 document.addEventListener("visibilitychange", keepAwake);
-function canRun(){ return !!session && !!frameSource() && CAMS.some(function(c){ return rects[c.id]; }); }
+function canRun(){ return !!session && !!frameSource(); }
 function refreshButtons(){ $("btnTest").disabled = $("btnAuto").disabled = !canRun(); }
 function readyState(){
   if (autoTimer) return;
   if (!session) return setState("wait", "準備中…", "AIモデルを読み込んでいます。");
-  if (!frameSource()) return setState("wait", "① 画面共有を開始してください", "防犯カメラのビューアを表示してからボタンを押します。");
-  if (!CAMS.some(function(c){ return rects[c.id]; })) return setState("wait", "② カメラの枠を指定してください", "");
-  setState("wait", "③ 「自動運転を開始」を押してください", "先に「1回だけ判定テスト」で枠と人数を確認できます。");
+  if (!frameSource()) return setState("wait", "「画面共有を開始」を押してください", "防犯カメラのビューアを表示してからボタンを押します。");
+  setState("wait", "「自動運転を開始」を押してください", "先に「1回だけ判定テスト」で人数を確認できます。");
 }
 
 (async function init(){
