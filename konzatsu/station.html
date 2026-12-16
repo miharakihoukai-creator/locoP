@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>混雑状況 店舗PC用ステーション</title>
+<style>
+:root{--bg:#eef1f4;--surface:#fff;--ink:#14202b;--muted:#5d6b78;--line:#d5dbe1;--accent:#0b5cff;--ok:#0f8a5f;--warn:#b86a00;--busy:#cf3329}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif;font-size:16px;line-height:1.6}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}p{margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:700;padding:10px 16px;border-radius:8px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.sub{background:var(--surface);color:var(--accent)}
+button.on{background:var(--ink);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #f5a300;outline-offset:2px}
+label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700;color:var(--muted)}
+input[type=text],input[type=password],input[type=number]{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;min-width:0;width:200px}
+input[type=number]{width:90px}
+.state{font-size:20px;font-weight:700}
+.state.ok{color:var(--ok)}.state.ng{color:var(--busy)}.state.wait{color:var(--warn)}
+.muted{color:var(--muted);font-size:13px}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#000;display:block}
+#frameCv{cursor:crosshair;touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.grid figure{margin:0}.grid figcaption{font-size:13px;font-weight:700;color:var(--muted)}
+pre{margin:0;background:#101820;color:#d7e3ee;padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;max-height:260px}
+#log{max-height:180px}
+.steps{counter-reset:s}.steps h2::before{counter-increment:s;content:counter(s);display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;margin-right:8px}
+</style>
+</head>
+<body>
+<main class="steps">
+<header>
+  <h1>混雑状況 店舗PC用ステーション</h1>
+  <p class="muted">防犯カメラの画面を読み取り、人数などの数字だけを会員向けページへ送ります。映像・画像はこのPCの外へ送りません。この画面は開いたままにしてください。</p>
+</header>
+
+<section class="card">
+  <p class="state wait" id="state">準備中…</p>
+  <p class="muted" id="stateSub">AIモデルを読み込んでいます。</p>
+</section>
+
+<section class="card">
+  <h2>防犯カメラの画面を共有する</h2>
+  <p class="muted">防犯カメラのビューアを全カメラが見える分割表示にしてから、下のボタンを押し、そのウィンドウ（または画面全体）を選んでください。</p>
+  <div class="row" style="margin-top:10px">
+    <button id="btnShare">画面共有を開始</button>
+    <span class="muted" id="shareInfo">未共有</span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>各カメラの枠を指定する（初回だけ）</h2>
+  <p class="muted">カメラ名のボタンを押してから、下の画面上でそのカメラの映像の四隅に合わせてドラッグします。映像の黒い余白は含めないでください。</p>
+  <div class="row" id="camBtns" style="margin:10px 0"></div>
+  <canvas id="frameCv" width="960" height="540"></canvas>
+  <div class="row" style="margin-top:10px"><button class="sub" id="btnGrab">画面を取り込み直す</button><span class="muted" id="rectInfo"></span></div>
+</section>
+
+<section class="card">
+  <h2>判定テストと自動運転</h2>
+  <div class="row">
+    <button class="sub" id="btnTest" disabled>1回だけ判定テスト</button>
+    <button id="btnAuto" disabled>自動運転を開始</button>
+    <span class="muted" id="nextInfo"></span>
+  </div>
+  <div class="grid" id="previews" style="margin-top:12px"></div>
+  <p class="muted" style="margin-top:8px">緑の枠＝人、青の枠＝車、黄色の線＝判定エリア。この確認表示は店舗PCの中だけで、外には送られません。</p>
+  <pre id="out" style="margin-top:10px">まだ判定していません</pre>
+</section>
+
+<section class="card">
+  <h2>送信先と設定（管理者が入力）</h2>
+  <div class="row">
+    <label>店舗名<input type="text" id="s_store"></label>
+    <label>GitHubユーザー名<input type="text" id="s_owner" autocomplete="off"></label>
+    <label>リポジトリ名<input type="text" id="s_repo" autocomplete="off"></label>
+    <label>ブランチ<input type="text" id="s_branch" autocomplete="off"></label>
+    <label>アクセストークン<input type="password" id="s_token" autocomplete="off"></label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label>更新間隔（分）<input type="number" id="s_interval" min="1" max="30"></label>
+    <label>トレッドミル台数<input type="number" id="s_tm" min="0" max="20"></label>
+    <label>やや混雑（人〜）<input type="number" id="s_mid" min="1" max="99"></label>
+    <label>混雑（人〜）<input type="number" id="s_high" min="1" max="99"></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="s_laundry">ランドリーの稼働を会員ページに出す</label>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="sub" id="btnSave">設定を保存</button><span class="muted" id="saveInfo">トークンはこのPCのブラウザ内にだけ保存されます。</span></div>
+</section>
+
+<section class="card">
+  <h2>動作記録</h2>
+  <pre id="log"></pre>
+</section>
+</main>
+
+<script src="lib/ort.wasm.min.js"></script>
+<script>
+"use strict";
+// ===== カメラと判定エリアの定義（座標は 1206×678 の画像上の位置。読み込み時に0〜1へ正規化） =====
+var BW = 1206, BH = 678;
+var CAMS = [
+  {id:"floorA", label:"フロア全体（Cam7）", role:"floor",
+   exclude:[[430,0],[640,0],[640,90],[430,90]],                                  // 奥の受付まわりは数えない
+   treadmill:[[150,230],[320,250],[440,340],[400,420],[330,620],[120,620],[90,400]]},
+  {id:"floorB", label:"トレッドミル側（Cam6）", role:"floor",
+   treadmill:[[930,215],[1130,215],[1206,300],[1206,678],[760,678],[690,520],[810,300]]},
+  {id:"laundry", label:"コインランドリー（Cam2）", role:"laundry",
+   machines:[
+     {name:"ドラム式", type:"洗濯機", roi:[525,115,590,190]},
+     {name:"大型",     type:"洗濯機", roi:[640,90,740,190]},
+     {name:"上段・左", type:"乾燥機", roi:[790,60,850,100]},
+     {name:"上段・中", type:"乾燥機", roi:[920,90,985,135]},
+     {name:"上段・右", type:"乾燥機", roi:[1045,130,1115,180]},
+     {name:"下段・左", type:"乾燥機", roi:[770,235,835,280]},
+     {name:"下段・中", type:"乾燥機", roi:[890,275,955,320]},
+     {name:"下段・右", type:"乾燥機", roi:[1000,320,1065,370]}]},
+  {id:"parkFront", label:"店舗前の駐車場（Cam1）", role:"parking", name:"店舗前",
+   lot:[[190,150],[870,140],[1050,190],[1000,678],[0,678],[0,520],[200,420]]},
+  {id:"parkRear", label:"裏の駐車場（Cam8）", role:"parking", name:"裏の駐車場",
+   lot:[[150,200],[450,100],[700,150],[1160,300],[1180,400],[900,678],[250,678],[150,300]]}
+];
+function normPoly(p){ return p.map(function(q){ return [q[0]/BW, q[1]/BH]; }); }
+CAMS.forEach(function(c){
+  ["exclude","treadmill","lot"].forEach(function(k){ if (c[k]) c[k] = normPoly(c[k]); });
+  if (c.machines) c.machines.forEach(function(m){ m.roi = [m.roi[0]/BW, m.roi[1]/BH, m.roi[2]/BW, m.roi[3]/BH]; });
+});
+
+var DATA_PATH = "kawachinagano/status.json";   // 送信先リポジトリ内のファイル名（店舗ごとに分ける）
+var DEFAULTS = {store:"ロコモコ河内長野店", owner:"miharakihoukai-creator", repo:"konzatsu-data", branch:"main", token:"", interval:5, tm:5, mid:8, high:14, laundry:false};
+var MOTION_TH = 7;        // ランドリー：窓の中の動きとみなす明るさ変化（0〜255の平均差）
+var CONF = 0.35, NMS_IOU = 0.45, SIZE = 640;
+
+function $(id){ return document.getElementById(id); }
+function load(key, def){ try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; } catch(e){ return def; } }
+function save(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} }
+function log(msg){ var t = new Date().toTimeString().slice(0,8); var el = $("log"); el.textContent = (t + " " + msg + "\n" + el.textContent).slice(0, 6000); }
+function setState(cls, text, sub){ var s = $("state"); s.className = "state " + cls; s.textContent = text; $("stateSub").textContent = sub || ""; }
+
+var settings = Object.assign({}, DEFAULTS, load("kz-settings", {}));
+var rects = load("kz-rects", {});          // {camId:[x0,y0,x1,y1]} 取り込み画面に対する0〜1
+var session = null, video = null, testImg = null, autoTimer = null, laundryHold = {};
+var params = new URLSearchParams(location.search);
+
+// ---------- 設定フォーム ----------
+function fillForm(){ ["store","owner","repo","branch","token","interval","tm","mid","high"].forEach(function(k){ $("s_"+k).value = settings[k]; }); $("s_laundry").checked = !!settings.laundry; }
+$("btnSave").onclick = function(){
+  ["store","owner","repo","branch","token"].forEach(function(k){ settings[k] = $("s_"+k).value.trim(); });
+  ["interval","tm","mid","high"].forEach(function(k){ settings[k] = Math.max(0, parseInt($("s_"+k).value, 10) || DEFAULTS[k]); });
+  settings.laundry = $("s_laundry").checked;
+  save("kz-settings", settings); $("saveInfo").textContent = "保存しました（" + new Date().toTimeString().slice(0,5) + "）"; log("設定を保存");
+};
+fillForm();
+
+// ---------- 画面の取り込み ----------
+function frameSource(){ if (testImg) return {el:testImg, w:testImg.naturalWidth, h:testImg.naturalHeight}; if (video && video.videoWidth) return {el:video, w:video.videoWidth, h:video.videoHeight}; return null; }
+function grabFrame(){ var s = frameSource(); if (!s) return null; var c = document.createElement("canvas"); c.width = s.w; c.height = s.h; c.getContext("2d", {willReadFrequently:true}).drawImage(s.el, 0, 0); return c; }
+$("btnShare").onclick = async function(){
+  try {
+    var stream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:2}, audio:false});
+    video = document.createElement("video"); video.muted = true; video.srcObject = stream; await video.play();
+    stream.getVideoTracks()[0].addEventListener("ended", function(){ video = null; stopAuto(); $("shareInfo").textContent = "共有が止まりました"; setState("ng", "画面共有が止まっています", "「画面共有を開始」をもう一度押してください。"); log("画面共有が終了"); refreshButtons(); });
+    $("shareInfo").textContent = "共有中"; log("画面共有を開始");
+    try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch(e){}
+    setTimeout(function(){ drawFrame(); refreshButtons(); readyState(); }, 600);
+  } catch(e){ log("画面共有を開始できませんでした: " + e.message); }
+};
+$("btnGrab").onclick = drawFrame;
+
+// ---------- カメラ枠の指定 ----------
+var curCam = CAMS[0].id, frameShot = null, drag = null;
+CAMS.forEach(function(c){ var b = document.createElement("button"); b.className = "sub"; b.textContent = c.label; b.dataset.cam = c.id; b.onclick = function(){ curCam = c.id; drawFrame(true); }; $("camBtns").appendChild(b); });
+function drawFrame(keep){
+  if (keep !== true || !frameShot) frameShot = grabFrame() || frameShot;
+  var cv = $("frameCv"), ctx = cv.getContext("2d");
+  if (frameShot){ cv.width = 960; cv.height = Math.round(960 * frameShot.height / frameShot.width); ctx.drawImage(frameShot, 0, 0, cv.width, cv.height); }
+  else { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height); }
+  CAMS.forEach(function(c){ var r = rects[c.id]; if (!r) return; ctx.lineWidth = c.id === curCam ? 4 : 2; ctx.strokeStyle = c.id === curCam ? "#ffd400" : "#4da3ff"; ctx.strokeRect(r[0]*cv.width, r[1]*cv.height, (r[2]-r[0])*cv.width, (r[3]-r[1])*cv.height); ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 14px sans-serif"; ctx.fillText(c.label, r[0]*cv.width + 4, r[1]*cv.height + 16); });
+  Array.prototype.forEach.call($("camBtns").children, function(b){ b.classList.toggle("on", b.dataset.cam === curCam); b.textContent = (rects[b.dataset.cam] ? "✔ " : "") + CAMS.filter(function(c){ return c.id === b.dataset.cam; })[0].label; });
+  var missing = CAMS.filter(function(c){ return !rects[c.id]; }).length;
+  $("rectInfo").textContent = missing ? "未指定のカメラ：あと" + missing + "台" : "全カメラ指定済み";
+}
+(function(){ var cv = $("frameCv");
+  function pos(e){ var b = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))]; }
+  cv.addEventListener("pointerdown", function(e){ drag = pos(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", function(e){ if (!drag) return; var p = pos(e); rects[curCam] = [Math.min(drag[0],p[0]), Math.min(drag[1],p[1]), Math.max(drag[0],p[0]), Math.max(drag[1],p[1])]; drawFrame(true); });
+  cv.addEventListener("pointerup", function(){ if (!drag) return; drag = null; var r = rects[curCam]; if (r && (r[2]-r[0] < 0.03 || r[3]-r[1] < 0.03)) delete rects[curCam]; save("kz-rects", rects); drawFrame(true); refreshButtons(); readyState(); });
+})();
+
+// ---------- AI検知（YOLOX） ----------
+var grid = null;
+function buildGrid(){ var g = []; [8,16,32].forEach(function(s){ var n = SIZE / s; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) g.push(x, y, s); }); grid = g; }
+var KEEP = {0:"person", 2:"car", 5:"car", 7:"car"};
+var work = document.createElement("canvas"); work.width = SIZE; work.height = SIZE; var wctx = work.getContext("2d", {willReadFrequently:true});
+function cropCanvas(frame, r){ var x = Math.round(r[0]*frame.width), y = Math.round(r[1]*frame.height), w = Math.round((r[2]-r[0])*frame.width), h = Math.round((r[3]-r[1])*frame.height); var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d", {willReadFrequently:true}).drawImage(frame, x, y, w, h, 0, 0, w, h); return c; }
+async function detect(img){
+  var w = img.width, h = img.height, r = Math.min(SIZE / w, SIZE / h), dw = Math.floor(w * r), dh = Math.floor(h * r);
+  wctx.fillStyle = "rgb(114,114,114)"; wctx.fillRect(0, 0, SIZE, SIZE); wctx.drawImage(img, 0, 0, w, h, 0, 0, dw, dh);
+  var px = wctx.getImageData(0, 0, SIZE, SIZE).data, n = SIZE * SIZE, arr = new Float32Array(3 * n);
+  for (var i = 0; i < n; i++){ arr[i] = px[i*4+2]; arr[n+i] = px[i*4+1]; arr[2*n+i] = px[i*4]; }   // B,G,R の順
+  var feeds = {}; feeds[session.inputNames[0]] = new ort.Tensor("float32", arr, [1, 3, SIZE, SIZE]);
+  var o = (await session.run(feeds))[session.outputNames[0]].data, cand = [];
+  for (var a = 0, k = 0; a < o.length; a += 85, k += 3){
+    var obj = o[a+4]; if (obj < CONF) continue;
+    var best = 0, bc = -1; for (var c = 0; c < 80; c++){ var v = o[a+5+c]; if (v > best){ best = v; bc = c; } }
+    var sc = obj * best; if (sc < CONF || !KEEP[bc]) continue;
+    var s = grid[k+2], cx = (o[a] + grid[k]) * s / r, cy = (o[a+1] + grid[k+1]) * s / r, bw = Math.exp(o[a+2]) * s / r, bh = Math.exp(o[a+3]) * s / r;
+    cand.push({cls:KEEP[bc], score:sc, box:[(cx-bw/2)/w, (cy-bh/2)/h, (cx+bw/2)/w, (cy+bh/2)/h]});
+  }
+  cand.sort(function(p, q){ return q.score - p.score; });
+  var out = [];
+  cand.forEach(function(d){ if (!out.some(function(e){ return e.cls === d.cls && iou(e.box, d.box) > NMS_IOU; })) out.push(d); });
+  return out;
+}
+function iou(a, b){ var x0 = Math.max(a[0],b[0]), y0 = Math.max(a[1],b[1]), x1 = Math.min(a[2],b[2]), y1 = Math.min(a[3],b[3]); var inter = Math.max(0, x1-x0) * Math.max(0, y1-y0); return inter / ((a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - inter + 1e-9); }
+function inPoly(p, poly){ var inside = false; for (var i = 0, j = poly.length - 1; i < poly.length; j = i++){ var a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0]-a[0]) * (p[1]-a[1]) / (b[1]-a[1]) + a[0]) inside = !inside; } return inside; }
+function foot(b){ return [(b[0]+b[2])/2, b[1] + (b[3]-b[1]) * 0.85]; }       // 人：足元寄りの点
+function base(b){ return [(b[0]+b[2])/2, b[3]]; }                             // 車：接地している下辺の中央
+
+// ---------- ランドリー：窓の中の動き ----------
+function graySmall(img){ var c = document.createElement("canvas"); c.width = 603; c.height = 339; var x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(img, 0, 0, 603, 339); var d = x.getImageData(0, 0, 603, 339).data, g = new Uint8Array(603*339); for (var i = 0; i < g.length; i++) g[i] = (d[i*4]*77 + d[i*4+1]*150 + d[i*4+2]*29) >> 8; return g; }
+function roiDiff(g1, g2, roi){ var x0 = Math.floor(roi[0]*603), y0 = Math.floor(roi[1]*339), x1 = Math.ceil(roi[2]*603), y1 = Math.ceil(roi[3]*339), sum = 0, n = 0; for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++){ sum += Math.abs(g1[y*603+x] - g2[y*603+x]); n++; } return n ? sum / n : 0; }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+// ---------- 1サイクルの判定 ----------
+async function runCycle(){
+  var f1 = grabFrame(); if (!f1) throw new Error("画面を取り込めません");
+  var lc = CAMS.filter(function(c){ return c.role === "laundry"; })[0], grays = [];
+  if (rects.laundry){ grays.push(graySmall(cropCanvas(f1, rects.laundry))); for (var i = 0; i < 2; i++){ await sleep(testImg ? 10 : 2000); grays.push(graySmall(cropCanvas(grabFrame(), rects.laundry))); } }
+  var frame = grabFrame(), res = {}, mean = 0;
+  var chk = frame.getContext("2d").getImageData(0, 0, frame.width, frame.height).data; for (var p = 0; p < chk.length; p += 4000) mean += chk[p]; mean /= (chk.length / 4000);
+  if (mean < 6) throw new Error("取り込んだ画面が真っ暗です（画面ロックやスリープを確認）");
+  for (var ci = 0; ci < CAMS.length; ci++){ var c = CAMS[ci]; if (!rects[c.id]) continue; var img = cropCanvas(frame, rects[c.id]); res[c.id] = {img:img, dets:await detect(img)}; }
+
+  var counts = [], tmCounts = [];
+  CAMS.filter(function(c){ return c.role === "floor" && res[c.id]; }).forEach(function(c){
+    var ps = res[c.id].dets.filter(function(d){ return d.cls === "person" && !(c.exclude && inPoly(foot(d.box), c.exclude)); });
+    counts.push(ps.length); tmCounts.push(ps.filter(function(d){ return inPoly(foot(d.box), c.treadmill); }).length);
+    res[c.id].shown = ps;
+  });
+  var people = counts.length ? Math.max.apply(null, counts) : 0;
+  var tmBusy = Math.min(settings.tm, tmCounts.length ? Math.max.apply(null, tmCounts) : 0);
+
+  var parking = [];
+  CAMS.filter(function(c){ return c.role === "parking" && res[c.id]; }).forEach(function(c){
+    var cars = res[c.id].dets.filter(function(d){ return d.cls === "car" && inPoly(base(d.box), c.lot); });
+    res[c.id].shown = cars; parking.push({name:c.name, cars:cars.length});
+  });
+
+  var laundry = [];
+  if (res.laundry){
+    var persons = res.laundry.dets.filter(function(d){ return d.cls === "person"; }); res.laundry.shown = persons;
+    lc.machines.forEach(function(m){
+      var blocked = persons.some(function(d){ return d.box[0] < m.roi[2] && d.box[2] > m.roi[0] && d.box[1] < m.roi[3] && d.box[3] > m.roi[1]; });
+      var d1 = roiDiff(grays[0], grays[1], m.roi), d2 = roiDiff(grays[1], grays[2], m.roi), moving = d1 > MOTION_TH && d2 > MOTION_TH;
+      var h = laundryHold[m.name] || {busy:false, miss:0};
+      if (!blocked){ if (moving){ h.busy = true; h.miss = 0; } else if (h.busy && ++h.miss >= 2) h.busy = false; }   // 2回続けて動きがなければ空きに戻す
+      laundryHold[m.name] = h; m.lastDiff = Math.round(Math.min(d1, d2) * 10) / 10;
+      laundry.push({name:m.name, type:m.type, busy:h.busy});
+    });
+  }
+
+  var now = new Date(), key = "kz-hist-" + now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate(), hist = load(key, {});
+  var hh = now.getHours(); hist[hh] = hist[hh] || {sum:0, n:0}; hist[hh].sum += people; hist[hh].n++; save(key, hist);
+  try { for (var li = localStorage.length - 1; li >= 0; li--){ var lk = localStorage.key(li); if (lk.indexOf("kz-hist-") === 0 && lk !== key) localStorage.removeItem(lk); } } catch(e){}
+  var history = []; for (var x = 0; x < 24; x++) if (hist[x] || (x >= 6 && x <= 23)) history.push({hour:x, people: hist[x] ? Math.round(hist[x].sum / hist[x].n) : null});
+
+  drawPreviews(res);
+  return {store:settings.store, updated_at:now.toISOString(), people:people, thresholds:{mid:settings.mid, high:settings.high},
+          treadmills:{total:settings.tm, busy:tmBusy}, laundry_public:!!settings.laundry, laundry:laundry, parking:parking, history:history};
+}
+
+function drawPreviews(res){
+  var box = $("previews"); box.textContent = "";
+  CAMS.forEach(function(c){ var r = res[c.id]; if (!r) return;
+    var fig = document.createElement("figure"), cv = document.createElement("canvas"), W = 480, H = Math.round(480 * r.img.height / r.img.width); cv.width = W; cv.height = H;
+    var x = cv.getContext("2d"); x.drawImage(r.img, 0, 0, W, H); x.lineWidth = 2;
+    ["treadmill","lot","exclude"].forEach(function(k){ if (!c[k]) return; x.strokeStyle = k === "exclude" ? "#ff5a5a" : "#ffd400"; x.beginPath(); c[k].forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0]*W, p[1]*H); }); x.closePath(); x.stroke(); });
+    if (c.machines) c.machines.forEach(function(m){ var b = (laundryHold[m.name] || {}).busy; x.strokeStyle = b ? "#ff5a5a" : "#ffd400"; x.strokeRect(m.roi[0]*W, m.roi[1]*H, (m.roi[2]-m.roi[0])*W, (m.roi[3]-m.roi[1])*H); x.fillStyle = x.strokeStyle; x.font = "11px sans-serif"; x.fillText(String(m.lastDiff), m.roi[0]*W, m.roi[1]*H - 2); });
+    (r.shown || []).forEach(function(d){ x.strokeStyle = d.cls === "person" ? "#20d070" : "#4da3ff"; x.lineWidth = 3; x.strokeRect(d.box[0]*W, d.box[1]*H, (d.box[2]-d.box[0])*W, (d.box[3]-d.box[1])*H); });
+    var cap = document.createElement("figcaption"); cap.textContent = c.label; fig.appendChild(cv); fig.appendChild(cap); box.appendChild(fig); });
+}
+
+// ---------- 送信（GitHub） ----------
+function b64(str){ var bytes = new TextEncoder().encode(str), bin = ""; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+async function upload(status){
+  if (!settings.owner || !settings.repo || !settings.token) { log("送信先が未設定のため送信しません（判定のみ）"); return false; }
+  var url = "https://api.github.com/repos/" + encodeURIComponent(settings.owner) + "/" + encodeURIComponent(settings.repo) + "/contents/" + DATA_PATH;
+  var head = {"Authorization":"Bearer " + settings.token, "Accept":"application/vnd.github+json"};
+  var sha, g = await fetch(url + "?ref=" + encodeURIComponent(settings.branch) + "&t=" + Date.now(), {headers:head, cache:"no-store"});
+  if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error("送信先を確認できません（" + g.status + "）");
+  var put = await fetch(url, {method:"PUT", headers:head, body:JSON.stringify({message:"status " + status.updated_at, content:b64(JSON.stringify(status)), branch:settings.branch, sha:sha})});
+  if (!put.ok) throw new Error("送信に失敗（" + put.status + "）");
+  return true;
+}
+
+// ---------- 運転 ----------
+var busyRun = false;
+async function cycle(send){
+  if (busyRun) return; busyRun = true;
+  try {
+    var st = await runCycle(); $("out").textContent = JSON.stringify(st, null, 1);
+    var sent = send ? await upload(st) : false;
+    log("判定：店内" + st.people + "人／トレッドミル使用" + st.treadmills.busy + "台／駐車 " + st.parking.map(function(p){ return p.name + p.cars + "台"; }).join("・") + (send ? (sent ? "（送信済み）" : "（未送信）") : "（テスト）"));
+    if (autoTimer) setState("ok", "自動運転中", "最終判定 " + new Date().toTimeString().slice(0,5) + "　この画面は閉じないでください。");
+    window.__last = st; return st;
+  } catch(e){ log("エラー：" + e.message); if (autoTimer) setState("ng", "判定できていません", e.message); }
+  finally { busyRun = false; }
+}
+function stopAuto(){ if (autoTimer){ clearInterval(autoTimer); autoTimer = null; $("btnAuto").textContent = "自動運転を開始"; $("btnAuto").classList.remove("on"); } }
+$("btnTest").onclick = function(){ cycle(false); };
+$("btnAuto").onclick = function(){
+  if (autoTimer){ stopAuto(); readyState(); log("自動運転を停止"); return; }
+  autoTimer = setInterval(function(){ cycle(true); }, Math.max(1, settings.interval) * 60000);
+  $("btnAuto").textContent = "自動運転を停止"; $("btnAuto").classList.add("on"); save("kz-auto", true); log("自動運転を開始（" + settings.interval + "分ごと）"); cycle(true);
+};
+function canRun(){ return !!session && !!frameSource() && CAMS.some(function(c){ return rects[c.id]; }); }
+function refreshButtons(){ $("btnTest").disabled = $("btnAuto").disabled = !canRun(); }
+function readyState(){
+  if (autoTimer) return;
+  if (!session) return setState("wait", "準備中…", "AIモデルを読み込んでいます。");
+  if (!frameSource()) return setState("wait", "① 画面共有を開始してください", "防犯カメラのビューアを表示してからボタンを押します。");
+  if (!CAMS.some(function(c){ return rects[c.id]; })) return setState("wait", "② カメラの枠を指定してください", "");
+  setState("wait", "③ 「自動運転を開始」を押してください", "先に「1回だけ判定テスト」で枠と人数を確認できます。");
+}
+
+(async function init(){
+  buildGrid();
+  if (params.get("test")){ testImg = new Image(); testImg.src = params.get("test"); await testImg.decode().catch(function(){ testImg = null; log("テスト画像を読めません"); }); }
+  try {
+    ort.env.wasm.wasmPaths = new URL("lib/", location.href).href; ort.env.wasm.numThreads = 1;
+    session = await ort.InferenceSession.create("yolox_s.onnx", {executionProviders:["wasm"]});
+    log("AIモデルの読み込み完了");
+  } catch(e){ setState("ng", "AIモデルを読み込めません", e.message); log("モデル読み込みエラー：" + e.message); return; }
+  drawFrame(); refreshButtons(); readyState();
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>
