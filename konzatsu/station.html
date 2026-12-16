@@ -132,7 +132,7 @@ CAMS.forEach(function(c){
 });
 
 var DATA_PATH = "kawachinagano/status.json";   // 送信先リポジトリ内のファイル名（店舗ごとに分ける）
-var DEFAULTS = {store:"ロコモコ河内長野店", owner:"miharakihoukai-creator", repo:"konzatsu-data", branch:"main", token:"", interval:5, tm:5, mid:8, high:14, laundry:false};
+var DEFAULTS = {store:"ロコモコ河内長野店", owner:"miharakihoukai-creator", repo:"locoP", branch:"konzatsu-data", token:"", interval:5, tm:5, mid:8, high:14, laundry:false};
 var MOTION_TH = 7;        // ランドリー：窓の中の動きとみなす明るさ変化（0〜255の平均差）
 var CONF = 0.35, NMS_IOU = 0.45, SIZE = 640;
 
@@ -166,8 +166,8 @@ $("btnShare").onclick = async function(){
     video = document.createElement("video"); video.muted = true; video.srcObject = stream; await video.play();
     stream.getVideoTracks()[0].addEventListener("ended", function(){ video = null; stopAuto(); $("shareInfo").textContent = "共有が止まりました"; setState("ng", "画面共有が止まっています", "「画面共有を開始」をもう一度押してください。"); log("画面共有が終了"); refreshButtons(); });
     $("shareInfo").textContent = "共有中"; log("画面共有を開始");
-    try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch(e){}
-    setTimeout(function(){ drawFrame(); refreshButtons(); readyState(); }, 600);
+    keepAwake();
+    setTimeout(function(){ drawFrame(); refreshButtons(); readyState(); if (load("kz-auto", false) && canRun() && !autoTimer) startAuto(); }, 800);
   } catch(e){ log("画面共有を開始できませんでした: " + e.message); }
 };
 $("btnGrab").onclick = drawFrame;
@@ -314,11 +314,18 @@ async function cycle(send){
 }
 function stopAuto(){ if (autoTimer){ clearInterval(autoTimer); autoTimer = null; $("btnAuto").textContent = "自動運転を開始"; $("btnAuto").classList.remove("on"); } }
 $("btnTest").onclick = function(){ cycle(false); };
-$("btnAuto").onclick = function(){
-  if (autoTimer){ stopAuto(); readyState(); log("自動運転を停止"); return; }
+function startAuto(){
+  if (autoTimer) return;
   autoTimer = setInterval(function(){ cycle(true); }, Math.max(1, settings.interval) * 60000);
   $("btnAuto").textContent = "自動運転を停止"; $("btnAuto").classList.add("on"); save("kz-auto", true); log("自動運転を開始（" + settings.interval + "分ごと）"); cycle(true);
+}
+$("btnAuto").onclick = function(){
+  if (autoTimer){ stopAuto(); save("kz-auto", false); readyState(); log("自動運転を停止"); return; }
+  startAuto();
 };
+// 画面が消えたりスリープしたりしにくくする（このページが見えている間だけ有効）
+function keepAwake(){ try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").catch(function(){}); } catch(e){} }
+document.addEventListener("visibilitychange", keepAwake);
 function canRun(){ return !!session && !!frameSource() && CAMS.some(function(c){ return rects[c.id]; }); }
 function refreshButtons(){ $("btnTest").disabled = $("btnAuto").disabled = !canRun(); }
 function readyState(){

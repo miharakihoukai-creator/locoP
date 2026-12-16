@@ -55,6 +55,7 @@ h2{font-size:15px;font-weight:700;letter-spacing:.04em}
 .now[data-level="mid"]{--lv:var(--warn);--lv-soft:var(--warn-soft)}
 .now[data-level="high"]{--lv:var(--busy);--lv-soft:var(--busy-soft)}
 .now[data-level="stale"]{--lv:var(--muted);--lv-soft:var(--surface)}
+.now[data-level="stale"] .word{font-size:24px}
 .now .word{font-size:34px;font-weight:900;line-height:1.2;color:var(--lv);text-wrap:balance}
 .now .people{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-weight:500}
 .now .people .num{font-size:40px}
@@ -149,7 +150,7 @@ h2{font-size:15px;font-weight:700;letter-spacing:.04em}
 </main>
 <script>
 // ===== 設定 =====
-var DATA_URLS = ["https://raw.githubusercontent.com/miharakihoukai-creator/konzatsu-data/main/kawachinagano/status.json"]; // 店舗PCが送るデータの場所（公開時に書き換える）。読めないときはサンプルを表示
+var DATA_URLS = ["https://raw.githubusercontent.com/miharakihoukai-creator/locoP/konzatsu-data/kawachinagano/status.json"]; // 店舗PCが送るデータの場所（公開時に書き換える）。読めないときはサンプルを表示
 var REFRESH_SEC = 60;           // ページの再読み込み間隔（秒）
 var STALE_MIN = 20;             // この分数を超えて更新がなければ「更新停止」と表示
 
@@ -186,11 +187,12 @@ function render(d){
   $("sampleNote").hidden = !d.sample;
   $("storeName").textContent = d.store || "";
   $("updTime").textContent = isNaN(upd) ? "--:--" : pad(upd.getHours()) + ":" + pad(upd.getMinutes());
-  $("updAgo").textContent = stale ? "から更新なし" : (mins === 0 ? "たった今 更新" : mins + "分前に更新");
+  var sameDay = !isNaN(upd) && upd.toDateString() === new Date().toDateString();
+  $("updAgo").textContent = stale ? (sameDay ? "が最終更新" : (upd.getMonth() + 1) + "/" + upd.getDate() + " が最終更新") : (mins === 0 ? "たった今 更新" : mins + "分前に更新");
 
   var lv = levelOf(d.people, th), now = $("now");
   now.dataset.level = stale ? "stale" : lv;
-  $("nowWord").textContent = stale ? "更新が止まっています" : WORDS[lv];
+  $("nowWord").textContent = stale ? "ただいま表示を休止中です" : WORDS[lv];
   $("nowPeople").textContent = stale ? "--" : d.people;
   now.querySelectorAll(".meter span").forEach(function(s){ s.classList.toggle("on", !stale && s.dataset.lv === lv); });
 
@@ -232,7 +234,7 @@ function render(d){
     pbox.appendChild(c);
   });
 
-  var hist = d.history || [], chart = $("chart"), hours = $("hours"); chart.textContent = ""; hours.textContent = "";
+  var hist = (stale && !sameDay) ? [] : (d.history || []), chart = $("chart"), hours = $("hours"); chart.textContent = ""; hours.textContent = "";
   var max = Math.max(th.high * 1.3, Math.max.apply(null, hist.map(function(p){ return p.people || 0; }).concat([1])));
   var curH = new Date().getHours();
   hist.forEach(function(p){
