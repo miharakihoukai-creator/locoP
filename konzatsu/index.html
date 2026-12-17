@@ -151,7 +151,12 @@ h2{font-size:15px;font-weight:700;letter-spacing:.04em}
 </main>
 <script>
 // ===== 設定 =====
-var DATA_URLS = ["https://raw.githubusercontent.com/miharakihoukai-creator/locoP/konzatsu-data/kawachinagano/status.json"]; // 店舗PCが送るデータの場所（公開時に書き換える）。読めないときはサンプルを表示
+// 店舗の切り替え：アドレスの末尾に ?store=店舗コード を付けるだけ（付けなければ河内長野店）
+var STORE = (new URLSearchParams(location.search).get("store") || "kawachinagano").replace(/[^A-Za-z0-9_-]/g, "") || "kawachinagano";
+var STORE_NAMES = {kawachinagano:"ロコモコ河内長野店"};
+// 店舗PCが送るデータの場所。上から順に試し、どれも読めないときはサンプルを表示
+var DATA_URLS = ["https://raw.githubusercontent.com/miharakihoukai-creator/konzatsu-data/main/" + STORE + "/status.json",
+                 "https://raw.githubusercontent.com/miharakihoukai-creator/locoP/konzatsu-data/" + STORE + "/status.json"];
 var REFRESH_SEC = 60;           // ページの再読み込み間隔（秒）
 var STALE_MIN = 20;             // この分数を超えて更新がなければ「更新停止」と表示
 
@@ -162,7 +167,7 @@ function sampleData(){
   for (var x = 6; x <= 23; x++) hist.push({hour:x, people: x <= h ? curve[x] : null});
   var cur = curve[h] != null ? curve[h] : 4;
   return {
-    sample:true, store:"ロコモコ河内長野店",
+    sample:true, store:STORE_NAMES[STORE] || STORE,
     updated_at:new Date(now.getTime() - 2*60000).toISOString(),
     people:cur, thresholds:[4,8,13,18],
     history:hist

@@ -37,6 +37,7 @@ pre{margin:0;background:#101820;color:#d7e3ee;padding:12px;border-radius:8px;fon
 <main class="steps">
 <header>
   <h1>混雑状況 店舗PC用ステーション</h1>
+  <p class="muted" id="storeLine"></p>
   <p class="muted">防犯カメラの画面を読み取り、人数などの数字だけを会員向けページへ送ります。映像・画像はこのPCの外へ送りません。この画面は開いたままにしてください。</p>
 </header>
 
@@ -134,8 +135,11 @@ CAMS.forEach(function(c){
   if (c.machines) c.machines.forEach(function(m){ m.roi = [m.roi[0]/BW, m.roi[1]/BH, m.roi[2]/BW, m.roi[3]/BH]; });
 });
 
-var DATA_PATH = "kawachinagano/status.json";   // 送信先リポジトリ内のファイル名（店舗ごとに分ける）
-var DEFAULTS = {store:"ロコモコ河内長野店", owner:"miharakihoukai-creator", repo:"locoP", branch:"konzatsu-data", token:"", interval:5, tm:0, t1:4, t2:8, t3:13, t4:18, max:40, laundry:false};
+// 店舗の切り替え：アドレスの末尾に ?store=店舗コード を付けるだけ（付けなければ河内長野店）
+var STORE = (new URLSearchParams(location.search).get("store") || "kawachinagano").replace(/[^A-Za-z0-9_-]/g, "") || "kawachinagano";
+var STORE_NAMES = {kawachinagano:"ロコモコ河内長野店"};
+var DATA_PATH = STORE + "/status.json";         // 送信先リポジトリ内のファイル名（店舗ごとに分かれる）
+var DEFAULTS = {store:STORE_NAMES[STORE] || STORE, owner:"miharakihoukai-creator", repo:"konzatsu-data", branch:"main", token:"", interval:5, tm:0, t1:4, t2:8, t3:13, t4:18, max:40, laundry:false};
 var MOTION_TH = 7;        // ランドリー：窓の中の動きとみなす明るさ変化（0〜255の平均差）
 var CONF = 0.35, NMS_IOU = 0.45, SIZE = 640;
 
@@ -159,6 +163,7 @@ $("btnSave").onclick = function(){
   save("kz-settings", settings); $("saveInfo").textContent = "保存しました（" + new Date().toTimeString().slice(0,5) + "）"; log("設定を保存");
 };
 fillForm();
+$("storeLine").textContent = "店舗：" + settings.store + "（店舗コード " + STORE + "）";
 
 // ---------- 画面の取り込み ----------
 function frameSource(){ if (testImg) return {el:testImg, w:testImg.naturalWidth, h:testImg.naturalHeight}; if (video && video.videoWidth) return {el:video, w:video.videoWidth, h:video.videoHeight}; return null; }
@@ -412,6 +417,7 @@ async function cycle(send){
     if (autoTimer) setState("ok", "自動運転中", "最終判定 " + new Date().toTimeString().slice(0,5) + "　この画面は閉じないでください。");
     window.__last = st; return st;
   } catch(e){
+    if (e.message === "Failed to fetch") e.message = "インターネットに接続できず送信できませんでした（次の回にまた送ります）";
     log("エラー：" + e.message);
     if (autoTimer || !send) setState("ng", "判定できていません", e.message);
     if (e.reason){                                  // 人数は出さず、会員ページを「休止中」にする
