@@ -60,15 +60,15 @@ h2{font-size:15px;font-weight:700;letter-spacing:.04em}
 .now .word{font-size:34px;font-weight:900;line-height:1.2;color:var(--lv);text-wrap:balance}
 .now .people{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-weight:500}
 .now .people .num{font-size:40px}
-.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
-.meter span{text-align:center;font-size:12px;font-weight:700;padding:5px 0;border-radius:6px;border:1.5px solid var(--line);color:var(--muted);background:var(--surface)}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:14px}
+.meter span{text-align:center;font-size:11px;font-weight:700;padding:5px 0;white-space:nowrap;border-radius:6px;border:1.5px solid var(--line);color:var(--muted);background:var(--surface)}
 .meter span.on{background:var(--lv);border-color:var(--lv);color:var(--surface)}
 </style>
 <section class="card now" id="now" data-level="low" aria-live="polite">
   <p class="word" id="nowWord">確認中です</p>
   <p class="people">店内 およそ <span class="num" id="nowPeople">--</span> 人</p>
   <div class="meter" aria-hidden="true">
-    <span data-lv="low">空いています</span><span data-lv="mid">やや混雑</span><span data-lv="high">混雑</span>
+    <span data-lv="0">空き</span><span data-lv="1">比較的空き</span><span data-lv="2">やや混雑</span><span data-lv="3">混雑</span><span data-lv="4">大変混雑</span>
   </div>
 </section>
 
@@ -140,7 +140,7 @@ h2{font-size:15px;font-weight:700;letter-spacing:.04em}
   </div>
   <div class="chart" id="chart" role="img" aria-label="今日の時間帯別の店内人数"></div>
   <div class="hours" id="hours"></div>
-  <p class="legend"><span><i style="background:var(--ok)"></i>空いています</span><span><i style="background:var(--warn)"></i>やや混雑</span><span><i style="background:var(--busy)"></i>混雑</span></p>
+  <p class="legend"><span><i style="background:var(--ok)"></i>空き〜比較的空き</span><span><i style="background:var(--warn)"></i>やや混雑</span><span><i style="background:var(--busy)"></i>混雑〜大変混雑</span></p>
 </section>
 
 <style>
@@ -164,32 +164,33 @@ function sampleData(){
   return {
     sample:true, store:"ロコモコ河内長野店",
     updated_at:new Date(now.getTime() - 2*60000).toISOString(),
-    people:cur, thresholds:{mid:8, high:14},
+    people:cur, thresholds:[4,8,13,18],
     history:hist
   };
 }
 
-function levelOf(n, th){ return n >= th.high ? "high" : n >= th.mid ? "mid" : "low"; }
-var WORDS = {low:"空いています", mid:"やや混雑しています", high:"混雑しています"};
+function levelOf(n, th){ var L = 0; for (var i = 0; i < th.length; i++) if (n >= th[i]) L = i + 1; return L; }     // 0〜4の5段階
+var WORDS = ["空いています", "比較的空いています", "やや混雑しています", "混雑しています", "大変混雑しています"];
+var TONE = ["low", "low", "mid", "high", "high"];
 function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function $(id){ return document.getElementById(id); }
 function pad(n){ return (n < 10 ? "0" : "") + n; }
 
 function render(d){
-  var th = d.thresholds || {mid:10, high:18};
+  var th = Array.isArray(d.thresholds) && d.thresholds.length === 4 ? d.thresholds : [4, 8, 13, 18];
   var upd = new Date(d.updated_at), mins = Math.max(0, Math.round((Date.now() - upd.getTime()) / 60000));
-  var stale = !(mins <= STALE_MIN);
+  var stale = !(mins <= STALE_MIN) || d.paused === true;      // 更新が途絶えた、または店舗側が「休止」を送ってきた
   $("sampleNote").hidden = !d.sample;
   $("storeName").textContent = d.store || "";
   $("updTime").textContent = isNaN(upd) ? "--:--" : pad(upd.getHours()) + ":" + pad(upd.getMinutes());
   var sameDay = !isNaN(upd) && upd.toDateString() === new Date().toDateString();
   $("updAgo").textContent = stale ? (sameDay ? "が最終更新" : (upd.getMonth() + 1) + "/" + upd.getDate() + " が最終更新") : (mins === 0 ? "たった今 更新" : mins + "分前に更新");
 
-  var lv = levelOf(d.people, th), now = $("now");
-  now.dataset.level = stale ? "stale" : lv;
+  var lv = stale ? 0 : (d.level != null ? d.level : levelOf(d.people, th)), now = $("now");
+  now.dataset.level = stale ? "stale" : TONE[lv];
   $("nowWord").textContent = stale ? "ただいま表示を休止中です" : WORDS[lv];
   $("nowPeople").textContent = stale ? "--" : d.people;
-  now.querySelectorAll(".meter span").forEach(function(s){ s.classList.toggle("on", !stale && s.dataset.lv === lv); });
+  now.querySelectorAll(".meter span").forEach(function(s){ s.classList.toggle("on", !stale && Number(s.dataset.lv) === lv); });
 
   var tm = d.treadmills || {total:0, busy:0}, box = $("tmTiles"); box.textContent = "";
   var tmBusy = Math.min(tm.total, tm.busy || 0);
@@ -232,11 +233,11 @@ function render(d){
   });
 
   var hist = (stale && !sameDay) ? [] : (d.history || []), chart = $("chart"), hours = $("hours"); chart.textContent = ""; hours.textContent = "";
-  var max = Math.max(th.high * 1.3, Math.max.apply(null, hist.map(function(p){ return p.people || 0; }).concat([1])));
+  var max = Math.max(th[3] * 1.2, Math.max.apply(null, hist.map(function(p){ return p.people || 0; }).concat([1])));
   var curH = new Date().getHours();
   hist.forEach(function(p){
     var has = p.people != null;
-    var b = el("div", "bar " + (has ? levelOf(p.people, th) : "none") + (has && p.hour === curH ? " cur" : ""));
+    var b = el("div", "bar " + (has ? TONE[levelOf(p.people, th)] : "none") + (has && p.hour === curH ? " cur" : ""));
     b.style.height = has ? Math.max(3, p.people / max * 100) + "%" : "2px";
     if (has) { b.dataset.v = p.people; b.title = p.hour + "時台 " + p.people + "人"; }
     chart.appendChild(b);
