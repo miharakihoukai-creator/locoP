@@ -230,7 +230,13 @@ function base(b){ return [(b[0]+b[2])/2, b[3]]; }                             //
 // ---------- ランドリー：窓の中の動き ----------
 function graySmall(img){ var c = document.createElement("canvas"); c.width = 603; c.height = 339; var x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(img, 0, 0, 603, 339); var d = x.getImageData(0, 0, 603, 339).data, g = new Uint8Array(603*339); for (var i = 0; i < g.length; i++) g[i] = (d[i*4]*77 + d[i*4+1]*150 + d[i*4+2]*29) >> 8; return g; }
 function roiDiff(g1, g2, roi){ var x0 = Math.floor(roi[0]*603), y0 = Math.floor(roi[1]*339), x1 = Math.ceil(roi[2]*603), y1 = Math.ceil(roi[3]*339), sum = 0, n = 0; for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++){ sum += Math.abs(g1[y*603+x] - g2[y*603+x]); n++; } return n ? sum / n : 0; }
-function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+// タイマーは別スレッド（ワーカー）で数える。裏に回ったタブでは通常のタイマーが大きく遅れることがあるため
+var clock = null, clockSeq = 0, clockWait = {}, clockTick = null;
+try {
+  clock = new Worker(URL.createObjectURL(new Blob(["var iv=null;onmessage=function(e){var d=e.data;if(d.t==='sleep')setTimeout(function(){postMessage({t:'woke',id:d.id})},d.ms);else if(d.t==='start'){clearInterval(iv);iv=setInterval(function(){postMessage({t:'tick'})},d.ms)}else if(d.t==='stop'){clearInterval(iv);iv=null}}"], {type:"text/javascript"})));
+  clock.onmessage = function(e){ var d = e.data; if (d.t === "woke"){ var f = clockWait[d.id]; delete clockWait[d.id]; if (f) f(); } else if (d.t === "tick" && clockTick) clockTick(); };
+} catch(e){ clock = null; }
+function sleep(ms){ return new Promise(function(r){ if (!clock) return setTimeout(r, ms); var id = ++clockSeq; clockWait[id] = r; clock.postMessage({t:"sleep", id:id, ms:ms}); }); }
 
 
 // ---------- 枠の指定なし（自動）のための部品 ----------
@@ -416,11 +422,12 @@ async function cycle(send){
   }
   finally { busyRun = false; }
 }
-function stopAuto(){ if (autoTimer){ clearInterval(autoTimer); autoTimer = null; $("btnAuto").textContent = "自動運転を開始"; $("btnAuto").classList.remove("on"); } }
+function stopAuto(){ if (autoTimer){ if (clock) clock.postMessage({t:"stop"}); else clearInterval(autoTimer); clockTick = null; autoTimer = null; $("btnAuto").textContent = "自動運転を開始"; $("btnAuto").classList.remove("on"); } }
 $("btnTest").onclick = function(){ cycle(false); };
 function startAuto(){
   if (autoTimer) return;
-  autoTimer = setInterval(function(){ cycle(true); }, Math.max(1, settings.interval) * 60000);
+  var every = Math.max(1, settings.interval) * 60000;
+  if (clock){ clockTick = function(){ cycle(true); }; clock.postMessage({t:"start", ms:every}); autoTimer = 1; } else autoTimer = setInterval(function(){ cycle(true); }, every);
   $("btnAuto").textContent = "自動運転を停止"; $("btnAuto").classList.add("on"); save("kz-auto", true); log("自動運転を開始（" + settings.interval + "分ごと）"); cycle(true);
 }
 $("btnAuto").onclick = function(){
@@ -443,7 +450,7 @@ function readyState(){
   buildGrid();
   if (params.get("test")){ testImg = new Image(); testImg.src = params.get("test"); await testImg.decode().catch(function(){ testImg = null; log("テスト画像を読めません"); }); }
   try {
-    ort.env.wasm.wasmPaths = new URL("lib/", location.href).href; ort.env.wasm.numThreads = 1;
+    ort.env.wasm.wasmPaths = new URL("lib/", location.href).href; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = true;     // AIの計算は別スレッドで行い、ページ本体を止めない
     session = await ort.InferenceSession.create("yolox_s.onnx", {executionProviders:["wasm"]});
     log("AIモデルの読み込み完了");
   } catch(e){ setState("ng", "AIモデルを読み込めません", e.message); log("モデル読み込みエラー：" + e.message); return; }
